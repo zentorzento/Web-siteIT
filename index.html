@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Архиваторы и архивация</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & BASE RESET
+       ========================================================================== */
+    :root {
+      --bg-base: #090d16;
+      --bg-panel: rgba(15, 22, 38, 0.86);
+      --bg-panel-solid: #0f1626;
+      --bg-card: rgba(21, 30, 50, 0.88);
+      --bg-card-hover: rgba(28, 41, 68, 0.96);
+      --border-subtle: rgba(56, 189, 248, 0.18);
+      --border-glow: rgba(56, 189, 248, 0.52);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --cyan: #38bdf8;
+      --blue: #3b82f6;
+      --indigo: #818cf8;
+      --amber: #f59e0b;
+      --gold: #fbbf24;
+      --magenta: #e879f9;
+      --emerald: #34d399;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --header-h: 54px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    /* ==========================================================================
+       2. ANIMATED CYBER-GRID & AMBIENT GLOW LAYER (ZERO EMPTY SPACE)
+       ========================================================================== */
+    .bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 10% 15%, rgba(56, 189, 248, 0.14) 0%, transparent 38%),
+        radial-gradient(circle at 90% 18%, rgba(129, 140, 248, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 50% 92%, rgba(245, 158, 11, 0.11) 0%, transparent 44%),
+        #090d16;
+    }
+
+    .bg-grid {
+      position: absolute;
+      inset: -48px;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.055) 1px, transparent 1px);
+      background-size: 48px 48px;
+      animation: gridPan 24s linear infinite;
+    }
+
+    @keyframes gridPan {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(48px, 48px, 0); }
+    }
+
+    /* Floating 3D Glass Badges & Geometric Objects in Outer Margins */
+    .ambient-objects {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .float-pill {
+      position: absolute;
+      pointer-events: auto;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      background: rgba(15, 22, 38, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(8px);
+      cursor: default;
+      user-select: none;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s, box-shadow 0.3s, color 0.3s;
+    }
+
+    .float-pill:hover {
+      transform: scale(1.22) translateY(-4px) !important;
+      border-color: #fff;
+      color: #fff;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.65);
+      z-index: 20;
+    }
+
+    .float-pill::after {
+      content: attr(data-tip);
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .float-pill:hover::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .float-pill.amber { color: var(--gold); border-color: rgba(245, 158, 11, 0.34); }
+    .float-pill.indigo { color: var(--indigo); border-color: rgba(129, 140, 248, 0.34); }
+    .float-pill.emerald { color: var(--emerald); border-color: rgba(52, 211, 153, 0.34); }
+    .float-pill.magenta { color: var(--magenta); border-color: rgba(232, 121, 249, 0.34); }
+
+    /* 7 Unique Animations for Floating Pills */
+    .anim-float-1 { top: 82px; left: 14px; animation: floatPath1 11s ease-in-out infinite; }
+    .anim-float-2 { top: 210px; right: 14px; animation: floatPath2 13s ease-in-out infinite; }
+    .anim-float-3 { top: 44%; left: 10px; animation: floatPath3 12s ease-in-out infinite; }
+    .anim-float-4 { top: 52%; right: 12px; animation: floatPath4 14s ease-in-out infinite; }
+    .anim-float-5 { bottom: 135px; left: 16px; animation: floatPath5 10.5s ease-in-out infinite; }
+    .anim-float-6 { bottom: 155px; right: 16px; animation: floatPath6 12.5s ease-in-out infinite; }
+    .anim-float-7 { top: 68px; right: 24%; animation: floatPath7 15s ease-in-out infinite; }
+
+    @keyframes floatPath1 {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(-4deg); }
+      50% { transform: translate3d(10px, -16px, 0) rotate(4deg); }
+    }
+    @keyframes floatPath2 {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(3deg); }
+      50% { transform: translate3d(-12px, 18px, 0) rotate(-5deg); }
+    }
+    @keyframes floatPath3 {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(8px, -14px, 0) scale(1.06); }
+    }
+    @keyframes floatPath4 {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); }
+      50% { transform: translate3d(-10px, -16px, 0) rotate(5deg); }
+    }
+    @keyframes floatPath5 {
+      0%, 100% { transform: perspective(300px) rotateY(-12deg) translateY(0); }
+      50% { transform: perspective(300px) rotateY(14deg) translateY(-12px); }
+    }
+    @keyframes floatPath6 {
+      0%, 100% { transform: translate3d(0, 0, 0); box-shadow: 0 0 12px rgba(232, 121, 249, 0.25); }
+      50% { transform: translate3d(-8px, 12px, 0); box-shadow: 0 0 22px rgba(232, 121, 249, 0.55); }
+    }
+    @keyframes floatPath7 {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(2deg); }
+      50% { transform: translate3d(16px, -8px, 0) rotate(-3deg); }
+    }
+
+    /* 3D Neon Wireframe Cube (Bottom-Left) */
+    .corner-cube-wrap {
+      position: fixed;
+      bottom: 54px;
+      left: 20px;
+      width: 54px;
+      height: 54px;
+      perspective: 420px;
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 2;
+      transition: transform 0.35s ease;
+    }
+    .corner-cube-wrap:hover {
+      transform: scale(1.28);
+    }
+    .neon-cube {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      animation: spinNeonCube 10s linear infinite;
+    }
+    .corner-cube-wrap:hover .neon-cube {
+      animation-duration: 3s;
+    }
+    .c-face {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      border-radius: 7px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1.5px solid var(--cyan);
+      box-shadow: inset 0 0 12px rgba(232, 121, 249, 0.35), 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+    .c-face.f1 { transform: rotateY(0deg) translateZ(27px); border-color: var(--cyan); }
+    .c-face.f2 { transform: rotateY(180deg) translateZ(27px); border-color: var(--magenta); }
+    .c-face.f3 { transform: rotateY(90deg) translateZ(27px); border-color: var(--indigo); }
+    .c-face.f4 { transform: rotateY(-90deg) translateZ(27px); border-color: var(--amber); }
+    .c-face.f5 { transform: rotateX(90deg) translateZ(27px); border-color: var(--cyan); }
+    .c-face.f6 { transform: rotateX(-90deg) translateZ(27px); border-color: var(--magenta); }
+
+    @keyframes spinNeonCube {
+      0%   { transform: rotateX(-22deg) rotateY(0deg); }
+      100% { transform: rotateX(-22deg) rotateY(360deg); }
+    }
+
+    /* Glowing Plasma Energy Orb (Bottom-Right) */
+    .corner-orb-wrap {
+      position: fixed;
+      bottom: 50px;
+      right: 18px;
+      width: 64px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 2;
+      transition: transform 0.35s ease;
+    }
+    .corner-orb-wrap:hover {
+      transform: scale(1.26);
+    }
+    .plasma-core {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #67e8f9, #3b82f6 55%, #9333ea 95%);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.85), 0 0 38px rgba(147, 51, 234, 0.6);
+      animation: orbBeat 2.8s ease-in-out infinite;
+    }
+    .plasma-ring {
+      position: absolute;
+      inset: 4px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(56, 189, 248, 0.6);
+      border-top-color: var(--magenta);
+      animation: ringSpinA 5.5s linear infinite;
+    }
+    .plasma-ring.r2 {
+      inset: 10px;
+      border-color: rgba(245, 158, 11, 0.5);
+      border-bottom-color: var(--cyan);
+      animation: ringSpinB 4s linear infinite;
+    }
+
+    @keyframes orbBeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+    @keyframes ringSpinA { to { transform: rotate(360deg); } }
+    @keyframes ringSpinB { to { transform: rotate(-360deg); } }
+
+    @media (max-width: 1280px) {
+      .corner-cube-wrap, .corner-orb-wrap { opacity: 0.55; transform: scale(0.82); }
+    }
+
+    /* ==========================================================================
+       3. COMPACT TOP HEADER BAR (SINGLE AUTHOR MENTION)
+       ========================================================================== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--header-h);
+      background: rgba(9, 13, 22, 0.85);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .shell-container {
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 0 18px;
+      position: relative;
+      z-index: 3;
+    }
+
+    .header-row {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-3d-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: 9px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: #090d16;
+      background: linear-gradient(135deg, var(--cyan), var(--gold));
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+      animation: badgeFlip3D 6s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes badgeFlip3D {
+      0%, 100% { transform: perspective(260px) rotateY(0deg); }
+      50% { transform: perspective(260px) rotateY(18deg) scale(1.06); }
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      border-left: 1px solid rgba(148, 163, 184, 0.25);
+      padding-left: 10px;
+      white-space: nowrap;
+    }
+
+    .author-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.11);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.15);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .author-badge:hover {
+      transform: scale(1.04);
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.3);
+    }
+
+    .author-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+      animation: dotBlink 2s infinite;
+    }
+
+    @keyframes dotBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    @media (max-width: 780px) {
+      .brand-sub { display: none; }
+      .brand-title { font-size: 14px; }
+      .author-badge { font-size: 11.5px; padding: 4px 10px; }
+    }
+
+    /* ==========================================================================
+       4. MAIN 3-COLUMN DASHBOARD LAYOUT + BOTTOM ALGORITHM RIBBON
+       ========================================================================== */
+    .main-workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 14px 0 16px;
+      gap: 14px;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 285px minmax(0, 1fr) 285px;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1199px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .center-pres-col {
+        grid-column: 1 / -1;
+        order: -1;
+      }
+    }
+
+    @media (max-width: 767px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Shared Glass Panel Styling + Interactive 3D Hover */
+    .glass-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 15px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 11px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.25s ease-out;
+    }
+
+    .glass-panel:hover {
+      border-color: var(--border-glow);
+      box-shadow: 0 20px 46px rgba(0, 0, 0, 0.55), 0 0 24px rgba(56, 189, 248, 0.14);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      padding-bottom: 8px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .panel-tag {
+      font-family: ui-monospace, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    /* ==========================================================================
+       5. LEFT COLUMN: INTERACTIVE COMPRESSION SIMULATOR
+       ========================================================================== */
+    .sim-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sim-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .sim-label-row strong {
+      color: var(--cyan);
+      font-family: ui-monospace, monospace;
+      font-size: 12.5px;
+    }
+
+    /* File Type Selector Pills */
+    .type-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .type-pill {
+      background: rgba(9, 13, 22, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .type-pill:hover {
+      border-color: var(--cyan);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .type-pill.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.24);
+    }
+
+    /* Custom Range Slider */
+    .sim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.95);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .sim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      border: 2px solid #fff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .sim-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.22);
+    }
+
+    /* Format Selector Grid */
+    .fmt-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .fmt-btn {
+      background: rgba(9, 13, 22, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: var(--text-muted);
+      border-radius: 9px;
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .fmt-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .fmt-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(129, 140, 248, 0.24));
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 15px rgba(56, 189, 248, 0.28);
+    }
+
+    .fmt-btn.active[data-fmt="7z"] {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.26), rgba(251, 191, 36, 0.18));
+      border-color: var(--amber);
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.28);
+    }
+
+    /* Packet Compression Visual Stage */
+    .packet-stage {
+      height: 52px;
+      border-radius: 10px;
+      background: rgba(9, 13, 22, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .archive-core-box {
+      padding: 4px 11px;
+      border-radius: 7px;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      color: #090d16;
+      background: linear-gradient(135deg, var(--cyan), var(--gold));
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.5);
+      z-index: 2;
+      transition: transform 0.28s ease;
+    }
+
+    .packet-stage.compressing .archive-core-box {
+      animation: coreSquish 0.65s ease;
+    }
+
+    @keyframes coreSquish {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.26); box-shadow: 0 0 28px rgba(245, 158, 11, 0.9); }
+      100% { transform: scale(1); }
+    }
+
+    .data-pkt {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      opacity: 0;
+    }
+
+    .packet-stage.compressing .p1 { background: var(--cyan); left: 12px; top: 10px; animation: flyCenterL 0.65s ease forwards; }
+    .packet-stage.compressing .p2 { background: var(--amber); left: 16px; bottom: 10px; animation: flyCenterL 0.65s 0.06s ease forwards; }
+    .packet-stage.compressing .p3 { background: var(--indigo); right: 12px; top: 10px; animation: flyCenterR 0.65s ease forwards; }
+    .packet-stage.compressing .p4 { background: var(--magenta); right: 16px; bottom: 10px; animation: flyCenterR 0.65s 0.06s ease forwards; }
+
+    @keyframes flyCenterL {
+      0% { opacity: 1; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(92px, 0) scale(0.2); }
+    }
+    @keyframes flyCenterR {
+      0% { opacity: 1; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-92px, 0) scale(0.2); }
+    }
+
+    /* Animated Compression Progress Bar & Metrics */
+    .sim-meter-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(9, 13, 22, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .sim-meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--indigo));
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.35s ease;
+    }
+
+    .sim-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .metric-cell span {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .metric-cell strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      margin-top: 2px;
+    }
+
+    .metric-cell strong.accent-gold { color: var(--gold); }
+    .metric-cell strong.accent-cyan { color: var(--cyan); }
+
+    .recompress-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(129, 140, 248, 0.22));
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.22s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .recompress-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.36), rgba(129, 140, 248, 0.36));
+      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.32);
+    }
+
+    .recompress-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* ==========================================================================
+       6. CENTER COLUMN: ANIMATED SLIDES FRAME (./slides.html)
+       ========================================================================== */
+    .center-pres-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .pres-outer-glow {
+      border-radius: 18px;
+      padding: 2.5px;
+      background: linear-gradient(125deg, var(--cyan), var(--indigo), var(--amber), var(--magenta), var(--cyan));
+      background-size: 300% 300%;
+      animation: gradientBorderAnim 9s ease infinite;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 32px rgba(56, 189, 248, 0.14);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .pres-outer-glow:hover {
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 42px rgba(56, 189, 248, 0.25);
+    }
+
+    @keyframes gradientBorderAnim {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .pres-inner-shell {
+      background: #0a0f1c;
+      border-radius: 15.5px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pres-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 14px;
+      background: rgba(15, 22, 38, 0.96);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      gap: 8px;
+    }
+
+    .pres-status-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .pres-status-live::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      animation: pulseLive 1.8s infinite;
+    }
+
+    @keyframes pulseLive {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.45; }
+    }
+
+    .fs-btn {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .fs-btn:hover {
+      background: var(--cyan);
+      color: #090d16;
+    }
+
+    .iframe-aspect {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #070b14;
+    }
+
+    .iframe-aspect iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .pres-bottombar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 14px;
+      background: rgba(15, 22, 38, 0.96);
+      border-top: 1px solid rgba(56, 189, 248, 0.15);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ==========================================================================
+       7. RIGHT COLUMN: FORMAT COMPARISON & EXPANDABLE CARDS
+       ========================================================================== */
+    .bars-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .bar-meta span:first-child { color: #e2e8f0; }
+    .bar-meta span:last-child { color: var(--cyan); font-family: ui-monospace, monospace; }
+    .bar-meta.gold span:last-child { color: var(--gold); }
+    .bar-meta.indigo span:last-child { color: var(--indigo); }
+
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(9, 13, 22, 0.92);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0;
+      border-radius: 999px;
+      transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bar-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      transform: translateX(-100%);
+      animation: barShimmer 2.8s infinite;
+    }
+
+    @keyframes barShimmer {
+      100% { transform: translateX(100%); }
+    }
+
+    .bar-fill.gold { background: linear-gradient(90deg, var(--amber), var(--gold)); }
+    .bar-fill.cyan { background: linear-gradient(90deg, #0284c7, var(--cyan)); }
+    .bar-fill.indigo { background: linear-gradient(90deg, #4f46e5, var(--indigo)); }
+    .bar-fill.blue { background: linear-gradient(90deg, #1d4ed8, #60a5fa); }
+
+    /* Interactive Expandable Format Cards */
+    .expand-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .exp-card {
+      background: rgba(9, 13, 22, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .exp-card:hover, .exp-card.open {
+      transform: scale(1.025);
+      background: rgba(24, 35, 58, 0.95);
+      border-color: var(--cyan);
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.16);
+    }
+
+    .exp-card[data-fmt="7z"]:hover, .exp-card[data-fmt="7z"].open {
+      border-color: var(--amber);
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.18);
+    }
+
+    .exp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .exp-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .exp-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: ui-monospace, monospace;
+      font-size: 10px;
+      font-weight: 900;
+      color: #090d16;
+    }
+
+    .exp-icon.zip { background: var(--cyan); animation: iconBob 3s ease-in-out infinite; }
+    .exp-icon.rar { background: var(--indigo); animation: iconSwing 3.4s ease-in-out infinite; }
+    .exp-icon.sevenz { background: var(--gold); animation: iconSpinY 4.5s ease-in-out infinite; }
+    .exp-icon.targz { background: var(--emerald); font-size: 8.5px; animation: iconPulseScale 2.8s ease-in-out infinite; }
+
+    @keyframes iconBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+    @keyframes iconSwing { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+    @keyframes iconSpinY { 0%, 100% { transform: perspective(120px) rotateY(0deg); } 50% { transform: perspective(120px) rotateY(180deg); } }
+    @keyframes iconPulseScale { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+
+    .exp-name {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .exp-chevron {
+      font-size: 11px;
+      color: var(--text-muted);
+      transition: transform 0.25s ease;
+    }
+
+    .exp-card:hover .exp-chevron, .exp-card.open .exp-chevron {
+      transform: rotate(180deg);
+      color: var(--cyan);
+    }
+
+    .exp-body {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      transition: max-height 0.32s ease, opacity 0.28s ease, margin-top 0.28s ease;
+    }
+
+    .exp-card:hover .exp-body, .exp-card.open .exp-body {
+      max-height: 48px;
+      opacity: 1;
+      margin-top: 5px;
+    }
+
+    /* ==========================================================================
+       8. BOTTOM COMPACT ALGORITHM RIBBON (4 UNIQUE ANIMATED CARDS)
+       ========================================================================== */
+    .algo-ribbon {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 1100px) {
+      .algo-ribbon { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 600px) {
+      .algo-ribbon { grid-template-columns: 1fr; }
+    }
+
+    .algo-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s, box-shadow 0.25s, background 0.25s;
+      will-change: transform;
+    }
+
+    .algo-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-glow);
+      box-shadow: 0 12px 28px rgba(56, 189, 248, 0.18);
+    }
+
+    .algo-anim-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(9, 13, 22, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .huff-node { animation: huffBlink 2.2s ease-in-out infinite; }
+    .huff-node.n2 { animation-delay: 0.5s; }
+    .huff-node.n3 { animation-delay: 1s; }
+    @keyframes huffBlink {
+      0%, 100% { opacity: 0.5; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    .lz-blocks {
+      display: flex;
+      gap: 3px;
+    }
+    .lz-blocks span {
+      width: 5px;
+      height: 16px;
+      border-radius: 2px;
+      background: var(--indigo);
+      opacity: 0.65;
+    }
+    .lz-scanner {
+      position: absolute;
+      top: 9px;
+      bottom: 9px;
+      width: 14px;
+      border: 1.5px solid var(--amber);
+      border-radius: 4px;
+      background: rgba(245, 158, 11, 0.18);
+      animation: lzSlide 2.6s ease-in-out infinite alternate;
+    }
+    @keyframes lzSlide {
+      0% { left: 5px; }
+      100% { left: 23px; }
+    }
+
+    .aes-lock-svg {
+      animation: lockSway 3.2s ease-in-out infinite;
+    }
+    @keyframes lockSway {
+      0%, 100% { transform: rotate(-7deg) translateY(0); }
+      50% { transform: rotate(7deg) translateY(-2px); }
+    }
+
+    .zstd-waves {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 18px;
+    }
+    .zstd-waves span {
+      width: 4px;
+      border-radius: 2px;
+      background: linear-gradient(180deg, var(--emerald), var(--cyan));
+      animation: zstdEq 1.1s ease-in-out infinite alternate;
+    }
+    .zstd-waves span:nth-child(1) { height: 8px; animation-delay: 0s; }
+    .zstd-waves span:nth-child(2) { height: 18px; animation-delay: 0.2s; }
+    .zstd-waves span:nth-child(3) { height: 12px; animation-delay: 0.4s; }
+    .zstd-waves span:nth-child(4) { height: 16px; animation-delay: 0.15s; }
+    @keyframes zstdEq {
+      0% { transform: scaleY(0.45); }
+      100% { transform: scaleY(1.1); }
+    }
+
+    .algo-text h4 {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.2;
+    }
+
+    .algo-text p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    /* ==========================================================================
+       9. COMPACT FOOTER
+       ========================================================================== */
+    .site-footer {
+      position: relative;
+      z-index: 3;
+      border-top: 1px solid rgba(56, 189, 248, 0.14);
+      background: rgba(9, 13, 22, 0.88);
+      padding: 8px 0;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .footer-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .f-chip {
+      font-family: ui-monospace, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.1);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Animated Cyber-Grid & Ambient Radial Background -->
+  <div class="bg-canvas" aria-hidden="true">
+    <div class="bg-grid"></div>
+  </div>
+
+  <!-- Levitating 3D Glass Badges & Geometric Objects in Margins -->
+  <div class="ambient-objects" aria-hidden="true">
+    <div class="float-pill amber anim-float-1" data-tip="Формат 7-Zip (LZMA)">.7z</div>
+    <div class="float-pill anim-float-2" data-tip="Стандарт с 1989 года">ZIP</div>
+    <div class="float-pill indigo anim-float-3" data-tip="Многотомные архивы">RAR</div>
+    <div class="float-pill emerald anim-float-4" data-tip="Потоковый архив Linux">TAR.GZ</div>
+    <div class="float-pill amber anim-float-5" data-tip="Алгоритм высокой плотности">LZMA</div>
+    <div class="float-pill magenta anim-float-6" data-tip="Криптографическая защита">AES-256</div>
+    <div class="float-pill anim-float-7" data-tip="Сверхбыстрое сжатие">ZSTD</div>
+  </div>
+
+  <!-- 3D Rotating Wireframe Cube (Bottom-Left) -->
+  <div class="corner-cube-wrap" title="3D-модель контейнера данных">
+    <div class="neon-cube">
+      <div class="c-face f1"></div>
+      <div class="c-face f2"></div>
+      <div class="c-face f3"></div>
+      <div class="c-face f4"></div>
+      <div class="c-face f5"></div>
+      <div class="c-face f6"></div>
+    </div>
+  </div>
+
+  <!-- Glowing Plasma Sphere (Bottom-Right) -->
+  <div class="corner-orb-wrap" title="Сжатое ядро цифровых данных">
+    <div class="plasma-ring"></div>
+    <div class="plasma-ring r2"></div>
+    <div class="plasma-core"></div>
+  </div>
+
+  <!-- COMPACT TOP HEADER BAR (Единственная подпись автора на странице) -->
+  <header class="site-header">
+    <div class="shell-container header-row">
+      <div class="brand-group">
+        <span class="brand-3d-badge">ZIP / 7z</span>
+        <h1 class="brand-title">Архиваторы и архивация</h1>
+        <span class="brand-sub">Алгоритмы, форматы и сжатие цифровых данных</span>
+      </div>
+      <div class="author-badge">
+        <span class="author-dot"></span>
+        <span>Выполнил: Карунос Герман ПО-22</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN COMPACT 3-COLUMN WORKSPACE + BOTTOM ALGORITHM RIBBON -->
+  <main class="main-workspace">
+    <div class="shell-container" style="display:flex;flex-direction:column;gap:14px;">
+
+      <div class="dashboard-grid">
+
+        <!-- LEFT COLUMN: INTERACTIVE COMPRESSION SIMULATOR -->
+        <aside class="glass-panel tilt-card" aria-label="Симулятор сжатия">
+          <div class="panel-header">
+            <h2 class="panel-title">Симулятор сжатия</h2>
+            <span class="panel-tag" id="simFmtTag">7z (LZMA)</span>
+          </div>
+
+          <div class="sim-group">
+            <div class="sim-label-row">
+              <span>Тип данных</span>
+              <strong id="simTypeRatioLabel">Офис (84%)</strong>
+            </div>
+            <div class="type-pills" id="typePills">
+              <button type="button" class="type-pill" data-type="text">Текст и код</button>
+              <button type="button" class="type-pill active" data-type="office">Офисные</button>
+              <button type="button" class="type-pill" data-type="logs">Логи и БД</button>
+            </div>
+          </div>
+
+          <div class="sim-group">
+            <div class="sim-label-row">
+              <span>Исходный объём</span>
+              <strong id="origSizeOut">250 МБ</strong>
+            </div>
+            <input type="range" id="sizeSlider" class="sim-slider" min="10" max="1000" step="10" value="250" aria-label="Исходный объём в мегабайтах" />
+          </div>
+
+          <div class="sim-group">
+            <div class="sim-label-row">
+              <span>Формат архива</span>
+            </div>
+            <div class="fmt-grid" id="fmtButtons">
+              <button type="button" class="fmt-btn" data-fmt="zip">ZIP</button>
+              <button type="button" class="fmt-btn" data-fmt="rar">RAR</button>
+              <button type="button" class="fmt-btn active" data-fmt="7z">7z (LZMA)</button>
+              <button type="button" class="fmt-btn" data-fmt="targz">TAR.GZ</button>
+            </div>
+          </div>
+
+          <div class="packet-stage" id="packetStage">
+            <div class="data-pkt p1"></div>
+            <div class="data-pkt p2"></div>
+            <div class="data-pkt p3"></div>
+            <div class="data-pkt p4"></div>
+            <div class="archive-core-box" id="coreBadgeText">ARCHIVE.7Z</div>
+          </div>
+
+          <div class="sim-group">
+            <div class="sim-meter-track">
+              <div class="sim-meter-fill" id="simMeterFill" style="width: 16%; background: linear-gradient(90deg, #f59e0b, #fbbf24);"></div>
+            </div>
+            <div class="sim-metrics-grid">
+              <div class="metric-cell">
+                <span>После сжатия</span>
+                <strong class="accent-cyan" id="compSizeOut">40 МБ</strong>
+              </div>
+              <div class="metric-cell">
+                <span>Сэкономлено</span>
+                <strong id="savedSizeOut">210 МБ</strong>
+              </div>
+              <div class="metric-cell">
+                <span>Сжатие</span>
+                <strong class="accent-gold" id="ratioPctOut">84%</strong>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="recompress-btn" id="recompressBtn">
+            <span>⚡ Сжать заново</span>
+          </button>
+        </aside>
+
+        <!-- CENTER COLUMN: EMBEDDED ANIMATED PRESENTATION (./slides.html) -->
+        <section class="center-pres-col" aria-label="Презентация">
+          <div class="pres-outer-glow" id="presWrapper">
+            <div class="pres-inner-shell">
+              <div class="pres-topbar">
+                <span class="pres-status-live">Интерактивная презентация • 15 слайдов</span>
+                <button type="button" class="fs-btn" id="fullscreenBtn" title="Открыть презентацию на весь экран">⛶ На весь экран</button>
+              </div>
+              <div class="iframe-aspect">
+                <iframe
+                  src="./slides.html"
+                  title="Архиваторы и архивация — Презентация"
+                  allowfullscreen="true"
+                  mozallowfullscreen="true"
+                  webkitallowfullscreen="true"
+                ></iframe>
+              </div>
+              <div class="pres-bottombar">
+                <span>Наведите курсор на иллюстрации или листайте слайды стрелками</span>
+                <span>15 слайдов • 3D-анимации</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: FORMAT COMPARISON & EXPANDABLE CARDS -->
+        <aside class="glass-panel tilt-card" aria-label="Сравнение форматов">
+          <div class="panel-header">
+            <h2 class="panel-title">Сравнение форматов</h2>
+            <span class="panel-tag">Эффективность</span>
+          </div>
+
+          <div class="bars-list" id="comparisonBars">
+            <div class="bar-row">
+              <div class="bar-meta gold"><span>7z (LZMA)</span><span>84%</span></div>
+              <div class="bar-track"><div class="bar-fill gold" data-target="84%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta"><span>RAR</span><span>78%</span></div>
+              <div class="bar-track"><div class="bar-fill cyan" data-target="78%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta indigo"><span>TAR + GZIP</span><span>72%</span></div>
+              <div class="bar-track"><div class="bar-fill indigo" data-target="72%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta"><span>ZIP</span><span>65%</span></div>
+              <div class="bar-track"><div class="bar-fill blue" data-target="65%"></div></div>
+            </div>
+          </div>
+
+          <div class="expand-cards">
+            <div class="exp-card" data-fmt="zip">
+              <div class="exp-head">
+                <div class="exp-left">
+                  <span class="exp-icon zip">ZIP</span>
+                  <span class="exp-name">Формат ZIP</span>
+                </div>
+                <span class="exp-chevron">▼</span>
+              </div>
+              <div class="exp-body">Стандарт с 1989 г., встроен во все ОС без установки сторонних программ.</div>
+            </div>
+
+            <div class="exp-card" data-fmt="rar">
+              <div class="exp-head">
+                <div class="exp-left">
+                  <span class="exp-icon rar">RAR</span>
+                  <span class="exp-name">Формат RAR</span>
+                </div>
+                <span class="exp-chevron">▼</span>
+              </div>
+              <div class="exp-body">Многотомные архивы и встроенное восстановление повреждённых файлов.</div>
+            </div>
+
+            <div class="exp-card open" data-fmt="7z">
+              <div class="exp-head">
+                <div class="exp-left">
+                  <span class="exp-icon sevenz">7z</span>
+                  <span class="exp-name">Формат 7z</span>
+                </div>
+                <span class="exp-chevron">▼</span>
+              </div>
+              <div class="exp-body">Открытый код, рекордная плотность LZMA и надёжное шифрование AES-256.</div>
+            </div>
+
+            <div class="exp-card" data-fmt="targz">
+              <div class="exp-head">
+                <div class="exp-left">
+                  <span class="exp-icon targz">TGZ</span>
+                  <span class="exp-name">TAR + GZIP</span>
+                </div>
+                <span class="exp-chevron">▼</span>
+              </div>
+              <div class="exp-body">Потоковая упаковка файлов в единый поток и сжатие для серверов Linux.</div>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+
+      <!-- BOTTOM COMPACT ALGORITHM & TECH RIBBON -->
+      <section class="algo-ribbon" aria-label="Ключевые алгоритмы и технологии">
+        <article class="algo-card tilt-card">
+          <div class="algo-anim-box">
+            <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+              <line x1="17" y1="7" x2="9" y2="18" stroke="#38bdf8" stroke-width="1.6"/>
+              <line x1="17" y1="7" x2="25" y2="18" stroke="#38bdf8" stroke-width="1.6"/>
+              <line x1="9" y1="18" x2="5" y2="28" stroke="#818cf8" stroke-width="1.5"/>
+              <line x1="9" y1="18" x2="13" y2="28" stroke="#818cf8" stroke-width="1.5"/>
+              <circle cx="17" cy="7" r="3.2" fill="#38bdf8" class="huff-node"/>
+              <circle cx="9" cy="18" r="2.8" fill="#818cf8" class="huff-node n2"/>
+              <circle cx="25" cy="18" r="2.8" fill="#f59e0b" class="huff-node n2"/>
+              <circle cx="5" cy="28" r="2.4" fill="#38bdf8" class="huff-node n3"/>
+              <circle cx="13" cy="28" r="2.4" fill="#34d399" class="huff-node n3"/>
+            </svg>
+          </div>
+          <div class="algo-text">
+            <h4>Кодирование Хаффмана</h4>
+            <p>До 40% сокращения текста за счёт коротких кодов частых букв</p>
+          </div>
+        </article>
+
+        <article class="algo-card tilt-card">
+          <div class="algo-anim-box">
+            <div class="lz-scanner"></div>
+            <div class="lz-blocks">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+          <div class="algo-text">
+            <h4>Алгоритм LZ77</h4>
+            <p>Поиск повторяющихся цепочек байтов в скользящем окне</p>
+          </div>
+        </article>
+
+        <article class="algo-card tilt-card">
+          <div class="algo-anim-box">
+            <svg width="28" height="30" viewBox="0 0 28 30" fill="none" class="aes-lock-svg">
+              <path d="M9 13V9a5 5 0 0 1 10 0v4" stroke="#e879f9" stroke-width="2.4" stroke-linecap="round"/>
+              <rect x="5" y="13" width="18" height="14" rx="4" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2"/>
+              <circle cx="14" cy="19" r="2" fill="#fbbf24"/>
+            </svg>
+          </div>
+          <div class="algo-text">
+            <h4>Защита AES-256</h4>
+            <p>Надёжное криптографическое шифрование содержимого архивов</p>
+          </div>
+        </article>
+
+        <article class="algo-card tilt-card">
+          <div class="algo-anim-box">
+            <div class="zstd-waves">
+              <span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+          <div class="algo-text">
+            <h4>Алгоритм Zstandard</h4>
+            <p>Сверхбыстрое сжатие данных в реальном времени и облаках</p>
+          </div>
+        </article>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- SLIM FOOTER -->
+  <footer class="site-footer">
+    <div class="shell-container footer-row">
+      <span>Информационные технологии • Архиваторы и архивация</span>
+      <div class="footer-chips">
+        <span class="f-chip">ZIP 65%</span>
+        <span class="f-chip">TAR.GZ 72%</span>
+        <span class="f-chip">RAR 78%</span>
+        <span class="f-chip" style="color:var(--gold);border-color:rgba(245,158,11,0.35);">7z 84%</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const ratiosByTypeAndFormat = {
+      text:   { zip: 68, rar: 80, '7z': 86, targz: 75 },
+      office: { zip: 65, rar: 78, '7z': 84, targz: 72 },
+      logs:   { zip: 74, rar: 85, '7z': 91, targz: 81 }
+    };
+
+    const formatMeta = {
+      zip:   { label: 'ZIP',       ext: 'ARCHIVE.ZIP',    bar: 'linear-gradient(90deg, #1d4ed8, #38bdf8)' },
+      rar:   { label: 'RAR',       ext: 'ARCHIVE.RAR',    bar: 'linear-gradient(90deg, #0284c7, #38bdf8)' },
+      '7z':  { label: '7z (LZMA)', ext: 'ARCHIVE.7Z',     bar: 'linear-gradient(90deg, #f59e0b, #fbbf24)' },
+      targz: { label: 'TAR.GZ',    ext: 'ARCHIVE.TAR.GZ', bar: 'linear-gradient(90deg, #4f46e5, #818cf8)' }
+    };
+
+    let currentType = 'office';
+    let currentFmt = '7z';
+    let currentOrigMb = 250;
+
+    let animFrameId = null;
+    let displayedCompMb = 40;
+    let displayedSavedMb = 210;
+    let displayedRatio = 84;
+
+    const sizeSlider = document.getElementById('sizeSlider');
+    const origSizeOut = document.getElementById('origSizeOut');
+    const compSizeOut = document.getElementById('compSizeOut');
+    const savedSizeOut = document.getElementById('savedSizeOut');
+    const ratioPctOut = document.getElementById('ratioPctOut');
+    const simMeterFill = document.getElementById('simMeterFill');
+    const simFmtTag = document.getElementById('simFmtTag');
+    const simTypeRatioLabel = document.getElementById('simTypeRatioLabel');
+    const coreBadgeText = document.getElementById('coreBadgeText');
+    const packetStage = document.getElementById('packetStage');
+
+    function triggerPacketAnimation() {
+      packetStage.classList.remove('compressing');
+      void packetStage.offsetWidth;
+      packetStage.classList.add('compressing');
+    }
+
+    function animateCounters(targetComp, targetSaved, targetRatio) {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      const startComp = displayedCompMb;
+      const startSaved = displayedSavedMb;
+      const startRatio = displayedRatio;
+      const duration = 380;
+      const startTime = performance.now();
+
+      function step(now) {
+        const elapsed = Math.min((now - startTime) / duration, 1);
+        const ease = 1 - Math.pow(1 - elapsed, 3);
+
+        displayedCompMb = Math.round(startComp + (targetComp - startComp) * ease);
+        displayedSavedMb = Math.round(startSaved + (targetSaved - startSaved) * ease);
+        displayedRatio = Math.round(startRatio + (targetRatio - startRatio) * ease);
+
+        compSizeOut.textContent = displayedCompMb + ' МБ';
+        savedSizeOut.textContent = displayedSavedMb + ' МБ';
+        ratioPctOut.textContent = displayedRatio + '%';
+
+        if (elapsed < 1) {
+          animFrameId = requestAnimationFrame(step);
+        }
+      }
+      animFrameId = requestAnimationFrame(step);
+    }
+
+    function updateSimulator(animatePackets = true) {
+      const ratio = ratiosByTypeAndFormat[currentType][currentFmt];
+      const compressedMb = Math.max(1, Math.round(currentOrigMb * (1 - ratio / 100)));
+      const savedMb = Math.max(0, currentOrigMb - compressedMb);
+      const remainingPct = Math.max(6, 100 - ratio);
+
+      const meta = formatMeta[currentFmt];
+      origSizeOut.textContent = currentOrigMb + ' МБ';
+      simFmtTag.textContent = meta.label;
+      coreBadgeText.textContent = meta.ext;
+
+      const typeNames = { text: 'Текст', office: 'Офис', logs: 'Логи' };
+      simTypeRatioLabel.textContent = `${typeNames[currentType]} (${ratio}%)`;
+
+      simMeterFill.style.width = remainingPct + '%';
+      simMeterFill.style.background = meta.bar;
+
+      animateCounters(compressedMb, savedMb, ratio);
+      if (animatePackets) triggerPacketAnimation();
+    }
+
+    document.querySelectorAll('#typePills .type-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#typePills .type-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentType = btn.dataset.type;
+        updateSimulator(true);
+      });
+    });
+
+    function selectFormat(fmtKey) {
+      currentFmt = fmtKey;
+      document.querySelectorAll('#fmtButtons .fmt-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.fmt === fmtKey);
+      });
+      document.querySelectorAll('.exp-card').forEach(c => {
+        c.classList.toggle('open', c.dataset.fmt === fmtKey);
+      });
+      updateSimulator(true);
+    }
+
+    document.querySelectorAll('#fmtButtons .fmt-btn').forEach(btn => {
+      btn.addEventListener('click', () => selectFormat(btn.dataset.fmt));
+    });
+
+    document.querySelectorAll('.exp-card').forEach(card => {
+      card.addEventListener('click', () => {
+        selectFormat(card.dataset.fmt);
+      });
+    });
+
+    sizeSlider.addEventListener('input', (e) => {
+      currentOrigMb = Number(e.target.value);
+      updateSimulator(false);
+    });
+
+    sizeSlider.addEventListener('change', () => {
+      triggerPacketAnimation();
+    });
+
+    document.getElementById('recompressBtn').addEventListener('click', () => {
+      simMeterFill.style.width = '100%';
+      setTimeout(() => {
+        updateSimulator(true);
+      }, 140);
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      requestAnimationFrame(() => {
+        document.querySelectorAll('#comparisonBars .bar-fill').forEach(bar => {
+          bar.style.width = bar.dataset.target;
+        });
+      });
+      updateSimulator(true);
+    });
+
+    document.querySelectorAll('.tilt-card').forEach(card => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width;
+        const y = (e.clientY - rect.top) / rect.height;
+        const rotateY = (x - 0.5) * 6;
+        const rotateX = (0.5 - y) * 6;
+        card.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale(1.012)`;
+      });
+
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale(1)';
+      });
+    });
+
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+      const presBox = document.getElementById('presWrapper');
+      if (!document.fullscreenElement) {
+        if (presBox.requestFullscreen) {
+          presBox.requestFullscreen().catch(() => {});
+        }
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
