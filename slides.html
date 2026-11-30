@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Архиваторы и архивация — Карунос Герман ПО-22</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" />
+  <style>
+    /* =========================================================================
+       1. БАЗОВЫЕ СТИЛИ И АДАПТИВНАЯ СЦЕНА 16:9
+       ========================================================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d111a;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .viewport-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .deck-scaler {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      transform-origin: center center;
+      flex-shrink: 0;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Все 15 слайдов находятся в DOM для мгновенной предзагрузки изображений */
+    .slide {
+      width: 1280px;
+      height: 720px;
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: scale(0.985);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.55s;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: scale(1);
+      z-index: 2;
+    }
+
+    /* Контейнеры изображений с 3D-эффектом и подсветкой при наведении */
+    .visual-stage {
+      border-radius: 12px;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
+      position: relative;
+      background: #1f2937;
+    }
+
+    .visual-stage.light-bg {
+      background: #ffffff;
+    }
+
+    .visual-stage img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 12px;
+      will-change: transform;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+    }
+
+    .visual-stage:hover {
+      box-shadow: 0 22px 44px rgba(17, 24, 39, 0.24);
+    }
+
+    .visual-stage:hover img {
+      animation-play-state: paused;
+      transform: perspective(900px) scale(1.065) rotateY(3.5deg);
+      filter: contrast(1.05) saturate(1.08);
+    }
+
+    .dark-stage:hover {
+      box-shadow: 0 24px 52px rgba(99, 102, 241, 0.36), 0 0 28px rgba(56, 189, 248, 0.28);
+    }
+
+    /* Интерактивные карточки и пункты */
+    .hover-card {
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.38s ease;
+    }
+    .hover-card:hover {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow: 0 16px 32px rgba(29, 78, 216, 0.16);
+    }
+
+    .hover-step {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hover-step:hover {
+      transform: translateX(6px) scale(1.03);
+    }
+
+    .accent-line-anim {
+      animation: lineExpand 3.6s ease-in-out infinite alternate;
+    }
+    @keyframes lineExpand {
+      0%   { transform: scaleX(0.85); opacity: 0.85; }
+      100% { transform: scaleX(1.15); opacity: 1; }
+    }
+
+    /* =========================================================================
+       2. КЛИКАБЕЛЬНЫЕ КАРТОЧКИ-ССЫЛКИ НА СЛАЙДЕ 4
+       ========================================================================= */
+    .method-links-row {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: row;
+      gap: 32px;
+      align-items: stretch;
+    }
+
+    .method-link-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-decoration: none;
+      background: #FFFFFF;
+      border: 2px solid #E5E7EB;
+      border-radius: 16px;
+      padding: 20px 26px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.3s ease,
+                  box-shadow 0.34s ease,
+                  background-color 0.3s ease;
+      box-shadow: 0 6px 20px rgba(20, 24, 36, 0.05);
+    }
+
+    .method-link-card.lossless-card {
+      border-left: 6px solid #1D4ED8;
+    }
+
+    .method-link-card.lossy-card {
+      border-left: 6px solid #D97706;
+    }
+
+    .method-link-card.lossless-card:hover {
+      transform: translateY(-6px) scale(1.02);
+      border-color: #1D4ED8;
+      background: #F8FAFF;
+      box-shadow: 0 18px 34px rgba(29, 78, 216, 0.18);
+    }
+
+    .method-link-card.lossy-card:hover {
+      transform: translateY(-6px) scale(1.02);
+      border-color: #D97706;
+      background: #FFFBF2;
+      box-shadow: 0 18px 34px rgba(217, 119, 6, 0.2);
+    }
+
+    .method-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+
+    .method-title-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chain-icon {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      transition: transform 0.3s ease;
+    }
+
+    .method-link-card:hover .chain-icon {
+      transform: rotate(-12deg) scale(1.12);
+    }
+
+    .method-title-text {
+      font-family: 'Rubik', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.2;
+      text-decoration: underline;
+      text-decoration-style: dashed;
+      text-underline-offset: 6px;
+      text-decoration-thickness: 2px;
+      transition: text-decoration-style 0.25s ease;
+    }
+
+    .method-link-card:hover .method-title-text {
+      text-decoration-style: solid;
+    }
+
+    .lossless-card .method-title-text,
+    .lossless-card .chain-icon {
+      color: #1D4ED8;
+    }
+
+    .lossy-card .method-title-text,
+    .lossy-card .chain-icon {
+      color: #D97706;
+    }
+
+    .method-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      transition: transform 0.28s ease, background-color 0.28s ease, color 0.28s ease;
+    }
+
+    .lossless-card .method-badge {
+      background: rgba(29, 78, 216, 0.1);
+      color: #1D4ED8;
+      border: 1px solid rgba(29, 78, 216, 0.26);
+    }
+
+    .lossy-card .method-badge {
+      background: rgba(217, 119, 6, 0.12);
+      color: #B45309;
+      border: 1px solid rgba(217, 119, 6, 0.3);
+    }
+
+    .lossless-card:hover .method-badge {
+      background: #1D4ED8;
+      color: #FFFFFF;
+      transform: translate(2px, -2px);
+    }
+
+    .lossy-card:hover .method-badge {
+      background: #D97706;
+      color: #FFFFFF;
+      transform: translate(2px, -2px);
+    }
+
+    .method-desc {
+      font-size: 19px;
+      color: #141824;
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    /* =========================================================================
+       3. 15 УНИКАЛЬНЫХ CSS/3D-АНИМАЦИЙ ДЛЯ КАЖДОГО СЛАЙДА
+       ========================================================================= */
+
+    /* Слайд 1: 3D-парение неонового куба в перспективе */
+    .anim-s1 { animation: float3DCube 6.2s ease-in-out infinite; }
+    .anim-s1 img { animation: cubeInnerTilt 7.2s ease-in-out infinite; }
+    @keyframes float3DCube {
+      0%, 100% { transform: perspective(950px) translateY(0px) rotateY(-3.5deg) rotateX(2deg); box-shadow: 0 16px 38px rgba(99, 102, 241, 0.24); }
+      50%      { transform: perspective(950px) translateY(-10px) rotateY(4deg) rotateX(-2deg); box-shadow: 0 26px 54px rgba(56, 189, 248, 0.32); }
+    }
+    @keyframes cubeInnerTilt {
+      0%, 100% { transform: scale(1.01) rotateZ(0deg); }
+      50%      { transform: scale(1.05) rotateZ(0.8deg); }
+    }
+
+    /* Слайд 2: Дыхание сжатия и распаковки */
+    .anim-s2 img { animation: compressBreath 5.2s ease-in-out infinite; }
+    @keyframes compressBreath {
+      0%, 100% { transform: scale(1.01); }
+      45%      { transform: scale(1.06); }
+      75%      { transform: scale(0.99); }
+    }
+
+    /* Слайд 3: Невесомое парение облака */
+    .anim-s3 { animation: cloudLevitate 5.6s ease-in-out infinite; }
+    .anim-s3 img { animation: cloudZoom 6.2s ease-in-out infinite alternate; }
+    @keyframes cloudLevitate {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-11px); }
+    }
+    @keyframes cloudZoom {
+      0%   { transform: scale(1.01) translateY(2px); }
+      100% { transform: scale(1.05) translateY(-4px); }
+    }
+
+    /* Слайд 4: Изометрическое 3D-покачивание призмы */
+    .anim-s4 { animation: prism3DRock 6.4s ease-in-out infinite; }
+    .anim-s4 img { animation: prismTilt 6.4s ease-in-out infinite; }
+    @keyframes prism3DRock {
+      0%, 100% { transform: perspective(1050px) rotateX(2.5deg) rotateY(-3deg); }
+      50%      { transform: perspective(1050px) rotateX(-2deg) rotateY(3.5deg); }
+    }
+    @keyframes prismTilt {
+      0%, 100% { transform: scale(1.02) rotateZ(-0.6deg); }
+      50%      { transform: scale(1.055) rotateZ(0.8deg); }
+    }
+
+    /* Слайд 5: Диагональный 3D-дрейф вокселей */
+    .anim-s5 { animation: voxelOrbit 6s ease-in-out infinite; }
+    .anim-s5 img { animation: voxelShift 6s ease-in-out infinite; }
+    @keyframes voxelOrbit {
+      0%, 100% { transform: perspective(900px) translate3d(0, 0, 0) rotateY(0deg); }
+      50%      { transform: perspective(900px) translate3d(6px, -8px, 0) rotateY(3.5deg); }
+    }
+    @keyframes voxelShift {
+      0%, 100% { transform: scale(1.01) rotateZ(0deg); }
+      50%      { transform: scale(1.05) rotateZ(1deg); }
+    }
+
+    /* Слайд 6: Пульсация дерева Хаффмана + метрика «до 40%» */
+    .anim-s6 img { animation: huffmanPulse 4.6s ease-in-out infinite; }
+    .metric-pop {
+      display: inline-block;
+      animation: metricFloat 4s ease-in-out infinite;
+      transition: transform 0.35s ease;
+    }
+    .metric-pop:hover { transform: scale(1.08); }
+    @keyframes huffmanPulse {
+      0%, 100% { transform: scale(1.01); filter: brightness(1); }
+      50%      { transform: scale(1.055); filter: brightness(1.09); }
+    }
+    @keyframes metricFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50%      { transform: translateY(-5px) scale(1.04); }
+    }
+
+    /* Слайд 7: Горизонтальное скользящее окно алгоритма LZ77 */
+    .anim-s7 img { animation: lzSlidingWindow 5.8s ease-in-out infinite alternate; }
+    @keyframes lzSlidingWindow {
+      0%   { transform: scale(1.06) translateX(-12px); }
+      100% { transform: scale(1.06) translateX(12px); }
+    }
+
+    /* Слайд 8: 3D-разворот ящика раздела */
+    .anim-s8 { animation: crate3DSpin 6.8s ease-in-out infinite; }
+    .anim-s8 img { animation: crateZoom 6.8s ease-in-out infinite; }
+    @keyframes crate3DSpin {
+      0%, 100% { transform: perspective(950px) rotateY(-4deg) translateY(0px); }
+      50%      { transform: perspective(950px) rotateY(4.5deg) translateY(-8px); }
+    }
+    @keyframes crateZoom {
+      0%, 100% { transform: scale(1.01); }
+      50%      { transform: scale(1.05); }
+    }
+
+    /* Слайд 9: Маятниковое 3D-вращение куба ZIP */
+    .anim-s9 { animation: zipCubePendulum 5.4s ease-in-out infinite; }
+    .anim-s9 img { animation: zipCubeAngle 5.4s ease-in-out infinite; }
+    @keyframes zipCubePendulum {
+      0%, 100% { transform: perspective(880px) rotateY(-5deg) rotateX(1.5deg); }
+      50%      { transform: perspective(880px) rotateY(5deg) rotateX(-1.5deg); }
+    }
+    @keyframes zipCubeAngle {
+      0%, 100% { transform: scale(1.02) rotateZ(-0.8deg); }
+      50%      { transform: scale(1.06) rotateZ(0.8deg); }
+    }
+
+    /* Слайд 10: Вертикальная левитация ящиков RAR */
+    .anim-s10 { animation: rarStackFloat 6s ease-in-out infinite; }
+    .anim-s10 img { animation: rarStackTilt 6s ease-in-out infinite; }
+    @keyframes rarStackFloat {
+      0%, 100% { transform: perspective(920px) translateY(0px) rotateY(3deg); }
+      50%      { transform: perspective(920px) translateY(-10px) rotateY(-3.5deg); }
+    }
+    @keyframes rarStackTilt {
+      0%, 100% { transform: scale(1.01); }
+      50%      { transform: scale(1.05); }
+    }
+
+    /* Слайд 11: Изометрический 3D-наклон монолита 7z */
+    .anim-s11 { animation: sevenZMonolith 6s ease-in-out infinite; }
+    .anim-s11 img { animation: sevenZInner 6s ease-in-out infinite; }
+    @keyframes sevenZMonolith {
+      0%, 100% { transform: perspective(1050px) rotateX(3deg) rotateY(-2deg); }
+      50%      { transform: perspective(1050px) rotateX(-2.5deg) rotateY(2.5deg); }
+    }
+    @keyframes sevenZInner {
+      0%, 100% { transform: scale(1.015); }
+      50%      { transform: scale(1.055); }
+    }
+
+    /* Слайд 12: Панорамный серверный пролёт TAR + GZIP */
+    .anim-s12 img { animation: serverConveyorPan 7s ease-in-out infinite alternate; }
+    @keyframes serverConveyorPan {
+      0%   { transform: scale(1.07) translateX(-14px) translateY(2px); }
+      100% { transform: scale(1.07) translateX(14px) translateY(-4px); }
+    }
+
+    /* Слайд 13: Парящие 3D-столбцы + анимация прогресс-баров */
+    .anim-s13 { animation: chartPillarsFloat 5.6s ease-in-out infinite; }
+    .anim-s13 img { animation: chartPillarsScale 5.6s ease-in-out infinite; }
+    .bar-grow-1 { animation: barSweep 4.5s ease-in-out infinite alternate; transform-origin: left; }
+    .bar-grow-2 { animation: barSweep 4.5s 0.3s ease-in-out infinite alternate; transform-origin: left; }
+    .bar-grow-3 { animation: barSweep 4.5s 0.6s ease-in-out infinite alternate; transform-origin: left; }
+    @keyframes chartPillarsFloat {
+      0%, 100% { transform: perspective(900px) translateY(0px) rotateY(-3deg); }
+      50%      { transform: perspective(900px) translateY(-8px) rotateY(3deg); }
+    }
+    @keyframes chartPillarsScale {
+      0%, 100% { transform: scale(1.01); }
+      50%      { transform: scale(1.05); }
+    }
+    @keyframes barSweep {
+      0%   { transform: scaleX(0.93); }
+      100% { transform: scaleX(1); }
+    }
+
+    /* Слайд 14: Голографическое покачивание 3D-замка */
+    .anim-s14 { animation: padlock3DFloat 5.2s ease-in-out infinite; }
+    .anim-s14 img { animation: padlockSway 5.2s ease-in-out infinite; }
+    @keyframes padlock3DFloat {
+      0%, 100% { transform: perspective(880px) translateY(0px) rotateY(4deg); }
+      50%      { transform: perspective(880px) translateY(-10px) rotateY(-4deg); }
+    }
+    @keyframes padlockSway {
+      0%, 100% { transform: scale(1.01) rotateZ(-1.2deg); }
+      50%      { transform: scale(1.055) rotateZ(1.2deg); }
+    }
+
+    /* Слайд 15: Космическое парение энергетической сферы */
+    .anim-s15 { animation: energySphereOrbit 5.8s ease-in-out infinite; }
+    .anim-s15 img { animation: energySpherePulse 4.8s ease-in-out infinite; }
+    @keyframes energySphereOrbit {
+      0%, 100% { transform: perspective(900px) translateY(0px) rotateX(2deg); box-shadow: 0 14px 36px rgba(99, 102, 241, 0.28); }
+      50%      { transform: perspective(900px) translateY(-9px) rotateX(-2deg); box-shadow: 0 24px 54px rgba(56, 189, 248, 0.38); }
+    }
+    @keyframes energySpherePulse {
+      0%, 100% { transform: scale(1.01) rotateZ(0deg); }
+      50%      { transform: scale(1.06) rotateZ(1deg); }
+    }
+
+    /* =========================================================================
+       4. ПОЛОСА ПРОГРЕССА И КОМПАКТНАЯ НАВИГАЦИЯ
+       ========================================================================= */
+    .autoplay-track {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: rgba(148, 163, 184, 0.22);
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    .autoplay-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #f59e0b);
+      transition: width 0.1s linear;
+    }
+
+    .deck-hud {
+      position: fixed;
+      bottom: 14px;
+      right: 18px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(20, 24, 36, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      opacity: 0.82;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .deck-hud:hover {
+      opacity: 1;
+      transform: scale(1.03);
+    }
+
+    .hud-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      background: #1D4ED8;
+      border-color: #60a5fa;
+      transform: scale(1.08);
+    }
+
+    .hud-btn.active-play {
+      border-color: #D97706;
+      color: #fbbf24;
+    }
+
+    .hud-counter {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #f1f5f9;
+      min-width: 58px;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    /* =========================================================================
+       5. МОДАЛЬНЫЕ ОКНА ПРИМЕРОВ (АДАПТИВНЫЕ ДЛЯ ПК И ТЕЛЕФОНА)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(10, 14, 24, 0.78);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+      user-select: text;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 780px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #F6F5F0;
+      color: #141824;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+      transform: translateY(16px) scale(0.96);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-backdrop.open .modal-dialog {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      padding: 16px 22px;
+      background: #141824;
+      color: #F9FAFB;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 3px solid #1D4ED8;
+    }
+
+    .modal-header.lossy-theme {
+      border-bottom-color: #D97706;
+    }
+
+    .modal-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .modal-title {
+      font-family: 'Rubik', sans-serif;
+      font-size: clamp(17px, 2.6vw, 22px);
+      font-weight: 700;
+      color: #F9FAFB;
+    }
+
+    .modal-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .modal-pill.amber {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.38);
+    }
+
+    .modal-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(255, 255, 255, 0.08);
+      color: #F9FAFB;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .modal-close-btn:hover {
+      background: #ef4444;
+      border-color: #ef4444;
+      transform: rotate(90deg);
+    }
+
+    .modal-body {
+      padding: 18px 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .modal-lead {
+      font-size: clamp(13.5px, 1.8vw, 15px);
+      color: #1F2937;
+      line-height: 1.5;
+    }
+
+    /* Сетка сравнения двух canvas */
+    .canvas-compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .canvas-compare-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-card {
+      background: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(20, 24, 36, 0.05);
+    }
+
+    .canvas-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #141824;
+    }
+
+    .size-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #EEF2FF;
+      color: #1D4ED8;
+    }
+
+    .size-badge.green {
+      background: #ECFDF5;
+      color: #047857;
+    }
+
+    .size-badge.amber {
+      background: #FEF3C7;
+      color: #B45309;
+    }
+
+    .demo-canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 10;
+      border-radius: 8px;
+      display: block;
+      background: #141824;
+      border: 1px solid #E5E7EB;
+    }
+
+    /* Схема RLE-сжатия текста для окна "Без потерь" */
+    .rle-box {
+      background: #FFFFFF;
+      border: 1px solid #DBEAFE;
+      border-left: 4px solid #1D4ED8;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rle-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1D4ED8;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .rle-flow {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .rle-chip {
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: #F3F4F6;
+      color: #141824;
+      border: 1px solid #D1D5DB;
+    }
+
+    .rle-chip.compressed {
+      background: #DBEAFE;
+      color: #1E40AF;
+      border-color: #93C5FD;
+    }
+
+    .rle-chip.restored {
+      background: #D1FAE5;
+      color: #065F46;
+      border-color: #6EE7B7;
+    }
+
+    .rle-arrow {
+      color: #6B7280;
+      font-weight: 800;
+    }
+
+    /* Интерактивный ползунок качества JPEG для окна "С потерями" */
+    .slider-panel {
+      background: #FFFFFF;
+      border: 1px solid #FDE68A;
+      border-left: 4px solid #D97706;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slider-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      font-weight: 700;
+      color: #141824;
+    }
+
+    .slider-stats {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+    }
+
+    .quality-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #DC2626 0%, #D97706 45%, #16A34A 100%);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .quality-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #141824;
+      border: 3px solid #F59E0B;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+    }
+
+    .slider-scale-hints {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #6B7280;
+    }
+
+    /* Теги форматов и нижняя кнопка Википедии */
+    .modal-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+      border-top: 1px solid #E5E7EB;
+    }
+
+    .format-tags {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .fmt-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: #E0E7FF;
+      color: #1D4ED8;
+      border: 1px solid #C7D2FE;
+    }
+
+    .fmt-tag.amber {
+      background: #FEF3C7;
+      color: #B45309;
+      border-color: #FDE68A;
+    }
+
+    .wiki-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      background: #1D4ED8;
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .wiki-btn:hover {
+      background: #1E40AF;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(29, 78, 216, 0.28);
+    }
+
+    .wiki-btn.amber {
+      background: #D97706;
+    }
+
+    .wiki-btn.amber:hover {
+      background: #B45309;
+      box-shadow: 0 8px 18px rgba(217, 119, 6, 0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="viewport-stage" id="viewportStage">
+    <div class="deck-scaler" id="deckScaler">
+
+      <!-- =====================================================================
+           СЛАЙД 1: ТИТУЛЬНЫЙ (Тёмный #141824)
+           ===================================================================== -->
+      <div class="slide active" id="slide1" style="padding:48px 64px;background:#141824;display:flex;flex-direction:row;align-items:center;gap:48px;">
+        <div style="flex:0 0 38%;height:100%;display:flex;flex-direction:column;justify-content:space-between;">
+          <div class="accent-line-anim" style="width:56px;height:4px;background:linear-gradient(90deg,#38bdf8,#818cf8);"></div>
+          <div>
+            <p style="font-size:15px;font-weight:600;color:#818cf8;margin:0 0 14px 0;letter-spacing:0.03em;">
+              Информационные технологии
+            </p>
+            <h1 style="font-family:'Rubik',sans-serif;font-size:48px;font-weight:800;color:#F9FAFB;margin:0;line-height:1.12;">
+              Архиваторы и архивация
+            </h1>
+            <p style="font-size:19px;color:#9CA3AF;margin:18px 0 0 0;line-height:1.45;">
+              Алгоритмы, форматы и сжатие цифровых данных
+            </p>
+          </div>
+          <div style="border-top:1px solid #2D3548;padding-top:16px;">
+            <p style="font-size:16px;color:#D1D5DB;margin:0;">
+              Выполнил: Карунос Герман ПО-22
+            </p>
+          </div>
+        </div>
+        <div class="visual-stage dark-stage anim-s1" style="flex:1;height:100%;">
+          <img
+            src="https://googleusercontent.com/image_collection/image_retrieval/9776795423338073526_0"
+            data-http="http://googleusercontent.com/image_collection/image_retrieval/9776795423338073526_0"
+            data-cdn="https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcT0rY4axTTb8zlFeyLS7iQDBn9T_jsIkWjCQe0QcDw1ZvHzrpgnm2Zh3tFYFny6"
+            referrerpolicy="no-referrer"
+            loading="eager"
+            alt="Нейросетевая иллюстрация сжатия цифровых данных"
+          />
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           СЛАЙД 2: ЧТО ТАКОЕ АРХИВАЦИЯ
+           ===================================================================== -->
+      <div class="slide" id="slide2" style="padding:48px 64px;background:#F6F5F0;display:flex;flex-direction:column;">
+        <h2 style="font-family:'Rubik',sans-serif;font-size:34px;font-weight:700;color:#141824;margin:0 0 28px 0;line-height:1.2;">
+          Что такое архивация
+        </h2>
+        <div style="flex-grow:1;display:flex;flex-direction:row;align-items:center;gap:48px;overflow:hidden;">
+          <div style="flex:0 0 32%;display:flex;flex-direction:column;gap:20px;">
+            <div class="accent-line-anim" style="width:44px;height:4px;background:#1D4ED8;"></div>
+            <p style="font-size:22px;color:#141824;line-height:1.45;margin:0;">
+              Упаковка нескольких файлов в единый компактный контейнер со сжатием объёма.
+            </p>
+          </div>
+          <div class="visual-stage light-bg anim-s2" style="flex:1;height:100%;">
+            <img
+              src="https://googleusercontent.com/image_collection/image_retrieval/14943337188367771118_0"
+              data-http="http://googleusercontent.com/image_collection/image_retrieval/14943337188367771118_0"
+              data-cdn="https://graphics.rwth-aachen.de/media/paper_images/None/representative_image.jpg"
+              referrerpolicy="no-referrer"
+              loading="eager"
+              alt="Упаковка файлов в единый цифровой блок"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           СЛАЙД 3: ЗАЧЕМ СЖИМАТЬ ФАЙЛЫ
+           ===================================================================== -->
+      <div class="slide" id="slide3" style="padding:48px 64px;background:#F6F5F0;display:flex;flex-direction:column;">
+        <h2 style="font-family:'Rubik',sans-serif;font-size:34px;font-weight:700;color:#141824;margin:0 0 28px 0;line-height:1.2;">
+          Зачем сжимать файлы
+        </h2>
+        <div style="flex-grow:1;display:flex;flex-direction:row;align-items:center;gap:44px;overflow:hidden;">
+          <div class="visual-stage anim-s3" style="flex:0 0 66%;height:100%;">
+            <img
+              src="https://googleusercontent.com/image_collection/image_retrieval/11079986780728553548_0"
+              data-http="http://googleusercontent.com/image_collection/image_retrieval/11079986780728553548_0"
+              data-cdn="https://images.stockcake.com/public/6/3/6/63677c7b-6deb-4501-912b-d829d4ba2761_large/cloud-computing-infrastructure-stockcake.jpg"
+              referrerpolicy="no-referrer"
+              loading="eager"
+              alt="Передача сжатых данных в облако"
+            />
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:22px;">
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:20px;margin:0;padding:0;">
+              <li class="hover-step" style="font-size:20px;color:#141824;line-height:1.35;">
+                <b style="color:#1D4ED8;">Место:</b> экономия памяти дисков.
+              </li>
+              <li class="hover-step" style="font-size:20px;color:#141824;line-height:1.35;">
+                <b style="color:#1D4ED8;">Скорость:</b> быстрая отправка по сети.
+              </li>
+              <li class="hover-step" style="font-size:20px;color:#141824;line-height:1.35;">
+                <b style="color:#1D4ED8;">Порядок:</b> удобство резервных копий.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           СЛАЙД 4: ДВА МЕТОДА СЖАТИЯ (ИНТЕРАКТИВНЫЕ КАРТОЧКИ-ССЫЛКИ)
+           ===================================================================== -->
+      <div class="slide" id="slide4" style="padding:48px 64px;background:#F6F5F0;display:flex;flex-direction:column;">
+        <h2 style="font-family:'Rubik',sans-serif;font-size:34px;font-weight:700;color:#141824;margin:0 0 22px 0;line-height:1.2;">
+          Два метода сжатия
+        </h2>
+        <div class="visual-stage anim-s4" style="height:362px;width:100%;margin-bottom:24px;">
+          <img
+            src="https://googleusercontent.com/image_collection/image_retrieval/6487265980769590346_0"
+            data-http="http://googleusercontent.com/image_collection/image_retrieval/6487265980769590346_0"
+            data-cdn="https://images.stockcake.com/public/0/c/0/0c0f09db-1bfb-4477-b64b-851d732e7b49_medium/geometric-crystal-floating-stockcake.jpg"
+            referrerpolicy="no-referrer"
+            loading="eager"
+            alt="Геометрическая призма как символ методов сжатия"
+          />
+        </div>
+        <div class="method-links-row">
+          <!-- Кликабельная карточка-ссылка: Без потерь -->
+          <a href="#lossless-demo" class="method-link-card lossless-card" id="openLosslessLink" aria-label="Открыть пример сжатия без потерь">
+            <div class="method-card-top">
+              <span class="method-title-wrap">
+                <svg class="chain-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                </svg>
+                <span class="method-title-text">Без потерь</span>
+              </span>
+              <span class="method-badge">Пример ↗</span>
+            </div>
+            <p class="method-desc">
+              Точное восстановление текста и программного кода.
+            </p>
+          </a>
+
+          <!-- Кликабельная карточка-ссылка: С потерями -->
+          <a href="#lossy-demo" class="method-link-card lossy-card" id="openLossyLink" aria-label="Открыть интерактивный пример сжатия с потерями">
+            <div class="method-card-top">
+              <span class="method-title-wrap">
+                <svg class="chain-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                </svg>
+                <span class="method-title-text">С потерями</span>
+              </span>
+              <span class="method-badge">Пример ↗</span>
+            </div>
+            <p class="method-desc">
+              Удаление лишних деталей в фото и звуке.
+            </p>
+          </a>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           СЛАЙД 5: ПОИСК ПОВТОРЯЮЩИХСЯ ФРАГМЕНТОВ
+           ===================================================================== -->
+      <div class="slide" id="slide5" style="padding:48px 64px;background:#F6F5F0;display:flex;flex-direction:column;">
+        <h2 style="font-family:'Rubik',sans-serif;font-size:34px;font-weight:700;color:#141824;margin:0 0 28px 0;line-height:1.2;">
+          Поиск повторяющихся фрагментов
+        </h2>
+        <div style="flex-grow:1;display:flex;flex-direction:row;align-items:center;gap:48px;overflow:hidden;">
+          <div class="visual-stage anim-s5" style="flex:0 0 66%;height:100%;">
+            <img
+              src="https://googleusercontent.com/image_collection/image_retrieval/13759782582658815737_0"
+              data-http="http://googleusercontent.com/image_collection/image_retrieval/13759782582658815737_0"
+              data-cdn="https://storage.deemos.dev/blog/blog_69_vox-file-voxel.md.webp"
+              referrerpolicy="no-referrer"
+              loading="eager"
+              alt="Повторяющиеся цветные блоки данных"
+            />
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:18px;">
+            <div class="accent-line-anim" style="width:44px;height:4px;background:#D97706;"></div>
+            <p style="font-size:22px;color:#141824;line-height:1.45;margin:0;">
+              Архиватор находит одинаковые цепочки байтов и заменяет их короткими ссылками.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           СЛАЙД 6: КОДИРОВАНИЕ ХАФФМАНА
+           ===================================================================== -->
+      <div class="slide" id="slide6" style="padding:48px 64px;background:#F6F5F0;display:flex;flex-direction:column;">
+        <h2 style="font-family:'Rubik',sans-serif;font-size:34px;font-weight:700;color:#141824;margin:0 0 28px 0;line-height:1.2;">
+          Кодирование Хаффмана
+        </h2>
+        <div style="flex-grow:1;display:flex;flex-direction:row;align-items:center;gap:48px;overflow:hidden;">
+          <div class="visual-stage anim-s6" style="flex:0 0 64%;height:100%;">
+            <img
+              src="https://googleusercontent.com/image_collection/image_retrieval/12912067498639803155_0"
+              data-http="http://googleusercontent.com/image_collection/image_retrieval/12912067498639803155_0"
+              data-cdn="https://images.stockcake.com/public/4/e/a/4eafffcf-e8a2-4651-a19e-56ca22a49207_large/glowing-binary-tree-stockcake.jpg"
+              referrerpolicy="no-referrer"
+              loading="eager"
+              alt="Бинарное дерево узлов алгоритма Хаффмана"
+            />
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+            <p class="metric-pop" style="font-family:'Rubik',sans-serif;font-size:84px;font-weight:800;color:#1D4ED8;margin:0;line-height:1;">
+              до 40%
+            </p>
+            <p style="font-size:20px;color:#374151;margin:18px 0 0 0;line-height:1.4;">
+              Сокращение текста за счёт коротких кодов частых букв.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           СЛАЙД 7: СЛОВАРНЫЙ АЛГОРИТМ LZ77
+           ===================================================================== -->
+      <div class="slide" id="slide7" style="padding:48px 64px;background:#F6F5F0;display:flex;flex-direction:column;">
+        <h2 style="font-family:'Rubik',sans-serif;font-size:34px;font-weight:700;color:#141824;margin:0 0 24px 0;line-height:1.2;">
+          Словарный алгоритм LZ77
+        </h2>
+        <div class="visual-stage anim-s7" style="height:375px;width:100%;margin-bottom:28px;">
+          <img
+            src="https://googleusercontent.com/image_collection/image_retrieval/7498777297559202634_0"
+            data-http="http://googleusercontent.com/image_collection/image_retrieval/7498777297559202634_0"
+            data-cdn="https://images.stockcake.com/public/0/5/a/05afe46f-bd74-4a68-ad45-8fef61aba4cc_large/digital-data-cascade-stockcake.jpg"
+            referrerpolicy="no-referrer"
+            loading="eager"
+            alt="Скользящее окно потока цифровых блоков"
+          />
+        </div>
+        <div style="flex-grow:1;display:flex;flex-direction:row;gap:36px;align-items:center;">
+          <div class="hover-step" style="flex:1;display:flex;flex-direction:row;align-items:center;gap:16px;">
+            <div style="width:40px;height:40px;border-radius:50%;background:#1D4ED8;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0;">1</div>
+            <p style="font-size:19px;font-weight:600;color:#141824;margin:0;">Поиск совпадений</p>
+          </div>
+          <div class="hover-step" style="flex:1;display:flex;flex-direction:row;align-items:center;gap:16px;">
+            <div style="width:40px;height:40px;border-radius:50%;background:#1D4ED8;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0;">2</div>
+            <p style="font-size:19px;font-weight:600;color:#141824;margin:0;">Замена на ссылку</p>
+          </div>
+          <div class="hover-step" style="flex:1;display:flex;flex-direction:row;align-items:center;gap:16px;">
+            <div style="width:40px;height:40px;border-radius:50%;background:#D97706;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0;">3</div>
+            <p style="font-size:19px;font-weight:600;color:#141824;margin:0;">Запись в архив</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           СЛАЙД 8: РАЗДЕЛ 02 — ПОПУЛЯРНЫЕ ФОРМАТЫ АРХИВОВ
+           ===================================================================== -->
+      <div class="slide" id="slide8" style="padding:48px 64px;background:#F6F5F0;display:flex;flex-direction:row;align-items:center;gap:44px;">
+        <div class="hover-card" style="flex:0 0 32%;height:100%;background:#1D4ED8;border-radius:12px;padding:40px 32px;display:flex;flex-direction:column;justify-content:center;">
+          <p style="font-size:15px;font-weight:600;color:#FDE68A;margin:0 0 14px 0;">
+            Раздел 02
+          </p>
+          <h2 style="font-family:'Rubik',sans-serif;font-size:38px;font-weight:800;color:#FFFFFF;margin:0;line-height:1.18;">
+            Популярные форматы архивов
+          </h2>
+        </div>
+        <div class="visual-stage light-bg anim-s8" style="flex:1;height:100%;">
+          <img
+            src="https://googleusercontent.com/image_collection/image_retrieval/8512898534080650770_0"
+            data-http="http://googleusercontent.com/image_collection/image_retrieval/8512898534080650770_0"
+            data-cdn="https://cdn.meshy.ai/ti_w:3840,q:75,f:webp/uploads/prod/community-post/019b3a9a-8c91-7ab1-a8a4-f211c538f140/019b3a9a-8c91-7ab1-a8a4-f211c538f140-traced-01a1e374-d765-7452-bab6-44bed6d7e7f6-0-01a1e374-d765-7453-9946-95a10b9a8fd6-transparent.png"
+            referrerpolicy="no-referrer"
+            loading="eager"
+            alt="Контейнеры популярных форматов архивов"
+          />
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           СЛАЙД 9: ФОРМАТ ZIP
+           ===================================================================== -->
+      <div class="slide" id="slide9" style="padding:48px 64px;background:#F6F5F0;display:flex;flex-direction:column;">
+        <h2 style="font-family:'Rubik',sans-serif;font-size:34px;font-weight:700;color:#141824;margin:0 0 28px 0;line-height:1.2;">
+          Формат ZIP
+        </h2>
+        <div style="flex-grow:1;display:flex;flex-direction:row;align-items:center;gap:48px;overflow:hidden;">
+          <div class="visual-stage anim-s9" style="flex:0 0 66%;height:100%;">
+            <img
+              src="https://googleusercontent.com/image_collection/image_retrieval/708385154151593396_0"
+              data-http="http://googleusercontent.com/image_collection/image_retrieval/708385154151593396_0"
+              data-cdn="https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQxHrE8VKXhuZg_92nLJIkto6dBi119_culeDch2Wn9hVArR3QH27F_9FLlJJUU"
+              referrerpolicy="no-referrer"
+              loading="eager"
+              alt="Цифровой куб формата ZIP"
+            />
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:18px;">
+            <p style="font-size:16px;font-weight:700;color:#D97706;margin:0;">
+              Стандарт с 1989 года
+            </p>
+            <p style="font-size:21px;color:#141824;line-height:1.45;margin:0;">
+              Открывается в любой операционной системе без установки сторонних программ.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           СЛАЙД 10: ФОРМАТ RAR
+           ===================================================================== -->
+      <div class="slide" id="slide10" style="padding:48px 64px;background:#F6F5F0;display:flex;flex-direction:column;">
+        <h2 style="font-family:'Rubik',sans-serif;font-size:34px;font-weight:700;color:#141824;margin:0 0 28px 0;line-height:1.2;">
+          Формат RAR
+        </h2>
+        <div style="flex-grow:1;display:flex;flex-direction:row;align-items:center;gap:48px;overflow:hidden;">
+          <div style="flex:0 0 32%;display:flex;flex-direction:column;gap:18px;">
+            <p style="font-size:16px;font-weight:700;color:#1D4ED8;margin:0;">
+              Высокая надёжность
+            </p>
+            <p style="font-size:21px;color:#141824;line-height:1.45;margin:0;">
+              Поддерживает многотомные архивы и восстановление повреждённых файлов.
+            </p>
+          </div>
+          <div class="visual-stage light-bg anim-s10" style="flex:1;height:100%;">
+            <img
+              src="https://googleusercontent.com/image_collection/image_retrieval/5897845750021396205_0"
+              data-http="http://googleusercontent.com/image_collection/image_retrieval/5897845750021396205_0"
+              data-cdn="https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcQsLCPZIjC2Q2XrHJcHJvncMIAp1ewXr_vkDITTiesgSk3oN1-NSjv__b2YHK8e"
+              referrerpolicy="no-referrer"
+              loading="eager"
+              alt="Многоуровневые защищённые контейнеры формата RAR"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           СЛАЙД 11: ФОРМАТ 7Z
+           ===================================================================== -->
+      <div class="slide" id="slide11" style="padding:48px 64px;background:#F6F5F0;display:flex;flex-direction:column;">
+        <h2 style="font-family:'Rubik',sans-serif;font-size:34px;font-weight:700;color:#141824;margin:0 0 24px 0;line-height:1.2;">
+          Формат 7z
+        </h2>
+        <div class="visual-stage light-bg anim-s11" style="height:360px;width:100%;margin-bottom:24px;">
+          <img
+            src="https://googleusercontent.com/image_collection/image_retrieval/17181585890547257071_0"
+            data-http="http://googleusercontent.com/image_collection/image_retrieval/17181585890547257071_0"
+            data-cdn="https://cdn.meshy.ai/ti_w:3840,q:75,f:webp/uploads/prod/9415dd6168ca66b5db41fa67abb90039a07ad5185cbed4050b62b9c37a2ef0e6/publish/cover-landscape/01997a06-9e13-7a02-aa67-0b1b92d0f537.png"
+            referrerpolicy="no-referrer"
+            loading="eager"
+            alt="Сверхплотный металлический блок сжатия 7z"
+          />
+        </div>
+        <div style="flex-grow:1;display:flex;gap:24px;align-items:center;width:100%;">
+          <div class="hover-card" style="background:#FFFFFF;border-radius:12px;padding:24px;flex:1 1 0;">
+            <h3 style="font-family:'Rubik',sans-serif;font-size:20px;font-weight:700;color:#1D4ED8;margin:0 0 6px 0;">
+              Открытый код
+            </h3>
+            <p style="font-size:18px;color:#141824;margin:0;">
+              Полностью бесплатный свободный формат.
+            </p>
+          </div>
+          <div class="hover-card" style="background:#FFFFFF;border-radius:12px;padding:24px;flex:1 1 0;">
+            <h3 style="font-family:'Rubik',sans-serif;font-size:20px;font-weight:700;color:#1D4ED8;margin:0 0 6px 0;">
+              Алгоритм LZMA
+            </h3>
+            <p style="font-size:18px;color:#141824;margin:0;">
+              Максимальная плотность упаковки данных.
+            </p>
+          </div>
+          <div class="hover-card" style="background:#FFFFFF;border-radius:12px;padding:24px;flex:1 1 0;">
+            <h3 style="font-family:'Rubik',sans-serif;font-size:20px;font-weight:700;color:#1D4ED8;margin:0 0 6px 0;">
+              Шифрование
+            </h3>
+            <p style="font-size:18px;color:#141824;margin:0;">
+              Надёжная защита стандарта AES-256.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           СЛАЙД 12: СВЯЗКА TAR И GZIP
+           ===================================================================== -->
+      <div class="slide" id="slide12" style="padding:48px 64px;background:#F6F5F0;display:flex;flex-direction:column;">
+        <h2 style="font-family:'Rubik',sans-serif;font-size:34px;font-weight:700;color:#141824;margin:0 0 28px 0;line-height:1.2;">
+          Связка TAR и GZIP
+        </h2>
+        <div style="flex-grow:1;display:flex;flex-direction:row;align-items:center;gap:48px;overflow:hidden;">
+          <div class="visual-stage anim-s12" style="flex:0 0 66%;height:100%;">
+            <img
+              src="https://googleusercontent.com/image_collection/image_retrieval/6802065760673987261_0"
+              data-http="http://googleusercontent.com/image_collection/image_retrieval/6802065760673987261_0"
+              data-cdn="https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcTfg15GamD338mW6JhONp9QR3rjy8KoVesf6NwYQwyg5dYWUlvQyU22vnf_krG8"
+              referrerpolicy="no-referrer"
+              loading="eager"
+              alt="Серверный конвейер упаковки данных TAR и GZIP"
+            />
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:18px;">
+            <p style="font-size:16px;font-weight:700;color:#D97706;margin:0;">
+              Стандарт Linux
+            </p>
+            <p style="font-size:21px;color:#141824;line-height:1.45;margin:0;">
+              TAR объединяет файлы в поток, а GZIP сжимает его для серверов.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           СЛАЙД 13: СРАВНЕНИЕ СТЕПЕНИ СЖАТИЯ
+           ===================================================================== -->
+      <div class="slide" id="slide13" style="padding:48px 64px;background:#F6F5F0;display:flex;flex-direction:column;">
+        <h2 style="font-family:'Rubik',sans-serif;font-size:34px;font-weight:700;color:#141824;margin:0 0 28px 0;line-height:1.2;">
+          Сравнение степени сжатия
+        </h2>
+        <div style="flex-grow:1;display:flex;flex-direction:row;align-items:center;gap:48px;overflow:hidden;">
+          <div style="flex:1;display:flex;flex-direction:column;gap:28px;">
+            <div class="hover-step">
+              <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+                <span style="font-size:20px;font-weight:700;color:#141824;">ZIP</span>
+                <span style="font-size:20px;font-weight:700;color:#1D4ED8;">65%</span>
+              </div>
+              <div style="width:100%;height:28px;background:#E5E7EB;border-radius:8px;overflow:hidden;">
+                <div class="bar-grow-1" style="width:65%;height:100%;background:#1D4ED8;border-radius:8px;"></div>
+              </div>
+            </div>
+            <div class="hover-step">
+              <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+                <span style="font-size:20px;font-weight:700;color:#141824;">RAR</span>
+                <span style="font-size:20px;font-weight:700;color:#1D4ED8;">78%</span>
+              </div>
+              <div style="width:100%;height:28px;background:#E5E7EB;border-radius:8px;overflow:hidden;">
+                <div class="bar-grow-2" style="width:78%;height:100%;background:#1D4ED8;border-radius:8px;"></div>
+              </div>
+            </div>
+            <div class="hover-step">
+              <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+                <span style="font-size:20px;font-weight:700;color:#141824;">7z</span>
+                <span style="font-size:20px;font-weight:700;color:#D97706;">84%</span>
+              </div>
+              <div style="width:100%;height:28px;background:#E5E7EB;border-radius:8px;overflow:hidden;">
+                <div class="bar-grow-3" style="width:84%;height:100%;background:#D97706;border-radius:8px;"></div>
+              </div>
+            </div>
+            <p style="font-size:17px;color:#4B5563;margin:8px 0 0 0;">
+              Среднее сжатие текстовых и офисных документов.
+            </p>
+          </div>
+          <div class="visual-stage anim-s13" style="flex:0 0 46%;height:100%;">
+            <img
+              src="https://googleusercontent.com/image_collection/image_retrieval/14541949829058370053_0"
+              data-http="http://googleusercontent.com/image_collection/image_retrieval/14541949829058370053_0"
+              data-cdn="https://images.stockcake.com/public/b/5/7/b5714002-423b-4421-85c4-7642cee9b721_large/growth-arrow-rising-stockcake.jpg"
+              referrerpolicy="no-referrer"
+              loading="eager"
+              alt="Объёмные столбцы сравнения эффективности"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           СЛАЙД 14: ЗАЩИТА И НОВЫЕ ТРЕНДЫ
+           ===================================================================== -->
+      <div class="slide" id="slide14" style="padding:48px 64px;background:#F6F5F0;display:flex;flex-direction:column;">
+        <h2 style="font-family:'Rubik',sans-serif;font-size:34px;font-weight:700;color:#141824;margin:0 0 28px 0;line-height:1.2;">
+          Защита и новые тренды
+        </h2>
+        <div style="flex-grow:1;display:flex;flex-direction:row;align-items:center;gap:48px;overflow:hidden;">
+          <div style="flex:0 0 34%;">
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:24px;margin:0;padding:0;">
+              <li class="hover-step" style="font-size:20px;color:#141824;line-height:1.35;">
+                <b style="color:#1D4ED8;">Пароли:</b> шифрование AES-256.
+              </li>
+              <li class="hover-step" style="font-size:20px;color:#141824;line-height:1.35;">
+                <b style="color:#1D4ED8;">Скорость:</b> алгоритм Zstandard.
+              </li>
+              <li class="hover-step" style="font-size:20px;color:#141824;line-height:1.35;">
+                <b style="color:#1D4ED8;">Облака:</b> автоматическая архивация.
+              </li>
+            </ul>
+          </div>
+          <div class="visual-stage light-bg anim-s14" style="flex:1;height:100%;">
+            <img
+              src="https://googleusercontent.com/image_collection/image_retrieval/4042204060730428619_0"
+              data-http="http://googleusercontent.com/image_collection/image_retrieval/4042204060730428619_0"
+              data-cdn="https://media.istockphoto.com/id/2218385289/photo/3d-glass-holographic-transparent-padlock-icon-render-crystal-lock-with-blue-purple-gradient.jpg?s=612x612&w=0&k=20&c=o5SCJIyb486MVR-_wZEblrRrJFVOCoAgalSBzBsnTio="
+              referrerpolicy="no-referrer"
+              loading="eager"
+              alt="Голографический замок защиты архивных данных"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           СЛАЙД 15: ЗАКЛЮЧЕНИЕ (Тёмный #141824)
+           ===================================================================== -->
+      <div class="slide" id="slide15" style="padding:48px 64px;background:#141824;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+        <div class="visual-stage dark-stage anim-s15" style="width:460px;height:280px;margin-bottom:32px;">
+          <img
+            src="https://googleusercontent.com/image_collection/image_retrieval/2538427742158549768_0"
+            data-http="http://googleusercontent.com/image_collection/image_retrieval/2538427742158549768_0"
+            data-cdn="https://media.istockphoto.com/id/1504173168/photo/futuristic-energy-sphere-on-black-background-representing-ai-and-future-technologies-3d.jpg?s=612x612&w=0&k=20&c=lNbKE07EEb7bpsKTf1Pmm1enLnfwooepNLsSa4hAAE4="
+            referrerpolicy="no-referrer"
+            loading="eager"
+            alt="Энергетическая сфера сжатых данных"
+          />
+        </div>
+        <h2 style="font-family:'Rubik',sans-serif;font-size:46px;font-weight:800;color:#F9FAFB;margin:0 0 16px 0;line-height:1.15;">
+          Спасибо за внимание
+        </h2>
+        <p style="font-size:20px;color:#9CA3AF;margin:0;max-width:640px;">
+          Архивация экономит ресурсы и ускоряет обмен информацией.
+        </p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Тонкая полоса прогресса автопоказа -->
+  <div class="autoplay-track" aria-hidden="true">
+    <div class="autoplay-bar" id="autoplayBar"></div>
+  </div>
+
+  <!-- Компактная навигация -->
+  <nav class="deck-hud" aria-label="Управление презентацией">
+    <button type="button" class="hud-btn" id="prevBtn" title="Предыдущий слайд">←</button>
+    <button type="button" class="hud-btn active-play" id="playPauseBtn" title="Пауза / Автопоказ">❚❚</button>
+    <span class="hud-counter" id="slideCounter">01 / 15</span>
+    <button type="button" class="hud-btn" id="nextBtn" title="Следующий слайд">→</button>
+  </nav>
+
+  <!-- =========================================================================
+       МОДАЛЬНОЕ ОКНО 1: СЖАТИЕ БЕЗ ПОТЕРЬ (LOSSLESS)
+       ========================================================================= -->
+  <div class="modal-backdrop" id="losslessModal" role="dialog" aria-modal="true" aria-labelledby="losslessModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3 class="modal-title" id="losslessModalTitle">Сжатие без потерь (Lossless)</h3>
+          <span class="modal-pill">100% точность</span>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal aria-label="Закрыть окно">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-lead">
+          Данные упаковываются за счёт поиска повторений и коротких кодов, а при распаковке восстанавливаются <b>байт-в-байт без единого искажения</b>. Обязательно для текста, архивов, таблиц, программного кода и чёткой графики.
+        </p>
+
+        <div class="canvas-compare-grid">
+          <div class="canvas-card">
+            <div class="canvas-meta">
+              <span>Оригинал (BMP)</span>
+              <span class="size-badge">1.2 МБ</span>
+            </div>
+            <canvas class="demo-canvas" id="losslessOrigCanvas" width="360" height="225"></canvas>
+          </div>
+          <div class="canvas-card">
+            <div class="canvas-meta">
+              <span>Без потерь (PNG / ZIP)</span>
+              <span class="size-badge green">420 КБ • 0% потерь</span>
+            </div>
+            <canvas class="demo-canvas" id="losslessCompCanvas" width="360" height="225"></canvas>
+          </div>
+        </div>
+
+        <div class="rle-box">
+          <div class="rle-title">Пример обратимого RLE / словарного сжатия текста</div>
+          <div class="rle-flow">
+            <span class="rle-chip">AAAAABBBCCCC <small style="color:#6B7280;">(12 байт)</small></span>
+            <span class="rle-arrow">→</span>
+            <span class="rle-chip compressed">5A3B4C <small style="color:#1D4ED8;">(6 байт)</small></span>
+            <span class="rle-arrow">→</span>
+            <span class="rle-chip restored">AAAAABBBCCCC <small style="color:#047857;">(0% потерь)</small></span>
+          </div>
+        </div>
+
+        <div class="modal-footer-row">
+          <div class="format-tags">
+            <span class="fmt-tag">ZIP</span>
+            <span class="fmt-tag">7z</span>
+            <span class="fmt-tag">RAR</span>
+            <span class="fmt-tag">PNG</span>
+            <span class="fmt-tag">FLAC</span>
+            <span class="fmt-tag">GZIP</span>
+          </div>
+          <a
+            href="https://ru.wikipedia.org/wiki/Сжатие_без_потерь"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="wiki-btn"
+          >
+            Открыть статью (Википедия) ↗
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       МОДАЛЬНОЕ ОКНО 2: СЖАТИЕ С ПОТЕРЯМИ (LOSSY) + ИНТЕРАКТИВНЫЙ ПОЛЗУНОК
+       ========================================================================= -->
+  <div class="modal-backdrop" id="lossyModal" role="dialog" aria-modal="true" aria-labelledby="lossyModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header lossy-theme">
+        <div class="modal-title-group">
+          <h3 class="modal-title" id="lossyModalTitle">Сжатие с потерями (Lossy)</h3>
+          <span class="modal-pill amber">В 5–20× меньше</span>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal aria-label="Закрыть окно">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-lead">
+          Алгоритм отбрасывает мелкие оттенки, резкие переходы и частоты, малозаметные для глаза или уха, чтобы уменьшить размер файла в <b>5–20 раз</b>. Точно восстановить исходный файл обратно уже невозможно.
+        </p>
+
+        <div class="canvas-compare-grid">
+          <div class="canvas-card">
+            <div class="canvas-meta">
+              <span>Оригинал (100%)</span>
+              <span class="size-badge">2.4 МБ</span>
+            </div>
+            <canvas class="demo-canvas" id="lossyOrigCanvas" width="360" height="225"></canvas>
+          </div>
+          <div class="canvas-card">
+            <div class="canvas-meta">
+              <span>Сжато с потерями (JPEG)</span>
+              <span class="size-badge amber" id="lossySizeBadge">260 КБ</span>
+            </div>
+            <canvas class="demo-canvas" id="lossyCompCanvas" width="360" height="225"></canvas>
+          </div>
+        </div>
+
+        <div class="slider-panel">
+          <div class="slider-top-row">
+            <label for="lossyQualitySlider">Качество сжатия JPEG:</label>
+            <div class="slider-stats">
+              <span style="color:#B45309;" id="lossyQualityOut">30%</span>
+              <span style="color:#6B7280;">•</span>
+              <span style="color:#141824;" id="lossyRatioOut">в 9.2× меньше</span>
+            </div>
+          </div>
+          <input
+            type="range"
+            id="lossyQualitySlider"
+            class="quality-range"
+            min="5"
+            max="90"
+            step="1"
+            value="30"
+            aria-label="Ползунок качества сжатия с потерями от 5 до 90 процентов"
+          />
+          <div class="slider-scale-hints">
+            <span>5% (сильные артефакты 8×8, ~65 КБ)</span>
+            <span>90% (почти как оригинал, ~820 КБ)</span>
+          </div>
+        </div>
+
+        <div class="modal-footer-row">
+          <div class="format-tags">
+            <span class="fmt-tag amber">JPEG</span>
+            <span class="fmt-tag amber">WebP</span>
+            <span class="fmt-tag amber">MP3</span>
+            <span class="fmt-tag amber">AAC</span>
+            <span class="fmt-tag amber">MP4 (H.264)</span>
+          </div>
+          <a
+            href="https://ru.wikipedia.org/wiki/Сжатие_с_потерями"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="wiki-btn amber"
+          >
+            Открыть статью (Википедия) ↗
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const scaler = document.getElementById('deckScaler');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const counter = document.getElementById('slideCounter');
+      const autoplayBar = document.getElementById('autoplayBar');
+
+      const losslessModal = document.getElementById('losslessModal');
+      const lossyModal = document.getElementById('lossyModal');
+      const openLosslessLink = document.getElementById('openLosslessLink');
+      const openLossyLink = document.getElementById('openLossyLink');
+      const lossyQualitySlider = document.getElementById('lossyQualitySlider');
+      const lossyQualityOut = document.getElementById('lossyQualityOut');
+      const lossySizeBadge = document.getElementById('lossySizeBadge');
+      const lossyRatioOut = document.getElementById('lossyRatioOut');
+
+      let currentIdx = 0;
+      const SLIDE_DURATION = 5500; // 5.5 секунд на слайд
+      let isAutoPlaying = true;
+      let isHoverPaused = false;
+      let isModalOpen = false;
+      let elapsedMs = 0;
+      let lastTick = performance.now();
+
+      /* =======================================================================
+         1. НАДЁЖНАЯ ЗАГРУЗКА ИЗОБРАЖЕНИЙ: HTTPS -> HTTP -> ТОЧНЫЙ РЕЗЕРВ CDN
+         ======================================================================= */
+      function initImageFallbacks() {
+        document.querySelectorAll('.visual-stage img').forEach((img) => {
+          img.dataset.stage = '0';
+
+          const advanceSource = () => {
+            const stage = Number(img.dataset.stage || '0');
+            const httpUrl = img.getAttribute('data-http');
+            const cdnUrl = img.getAttribute('data-cdn');
+
+            if (stage === 0 && httpUrl) {
+              img.dataset.stage = '1';
+              img.src = httpUrl;
+            } else if (stage <= 1 && cdnUrl) {
+              img.dataset.stage = '2';
+              img.src = cdnUrl;
+            }
+          };
+
+          img.addEventListener('error', advanceSource);
+
+          // Подстраховка, если удалённый сервер долго не отвечает
+          setTimeout(() => {
+            if (!img.complete || img.naturalWidth === 0) {
+              advanceSource();
+            }
+          }, 2600);
+        });
+      }
+
+      /* =======================================================================
+         2. МАСШТАБИРОВАНИЕ 16:9 И УПРАВЛЕНИЕ СЛАЙДАМИ
+         ======================================================================= */
+      function fitDeckToViewport() {
+        const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+        scaler.style.transform = `scale(${scale})`;
+      }
+
+      function showSlide(index) {
+        const total = slides.length;
+        currentIdx = ((index % total) + total) % total;
+        slides.forEach((s, i) => s.classList.toggle('active', i === currentIdx));
+        counter.textContent = `${String(currentIdx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+        elapsedMs = 0;
+        autoplayBar.style.width = '0%';
+      }
+
+      function updatePlayButton() {
+        if (isAutoPlaying) {
+          playPauseBtn.textContent = '❚❚';
+          playPauseBtn.classList.add('active-play');
+        } else {
+          playPauseBtn.textContent = '▶';
+          playPauseBtn.classList.remove('active-play');
+        }
+      }
+
+      function autoplayLoop(now) {
+        const dt = now - lastTick;
+        lastTick = now;
+
+        if (isAutoPlaying && !isHoverPaused && !isModalOpen) {
+          elapsedMs += dt;
+          const pct = Math.min(100, (elapsedMs / SLIDE_DURATION) * 100);
+          autoplayBar.style.width = `${pct}%`;
+
+          if (elapsedMs >= SLIDE_DURATION) {
+            showSlide(currentIdx + 1);
+          }
+        }
+        requestAnimationFrame(autoplayLoop);
+      }
+
+      /* =======================================================================
+         3. ОТРИСОВКА НАГЛЯДНЫХ CANVAS-ПРИМЕРОВ (БЕЗ ПОТЕРЬ И С ПОТЕРЯМИ)
+         ======================================================================= */
+
+      // Чёткая векторно-графическая сцена для сравнения "Без потерь" (100% идентична)
+      function drawLosslessScene(canvas) {
+        try {
+          const ctx = canvas.getContext('2d');
+          const w = canvas.width;
+          const h = canvas.height;
+
+          // Тёмный фон с тонкой инженерной сеткой
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+          ctx.lineWidth = 1;
+          for (let x = 0; x <= w; x += 18) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+          }
+          for (let y = 0; y <= h; y += 18) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+          }
+
+          // Чёткая изометрическая 3D-призма / куб с резкими гранями
+          const cx = 112;
+          const cy = 112;
+
+          // Левая грань
+          ctx.fillStyle = '#1D4ED8';
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 56);
+          ctx.lineTo(cx - 54, cy - 26);
+          ctx.lineTo(cx - 54, cy + 36);
+          ctx.lineTo(cx, cy + 66);
+          ctx.closePath();
+          ctx.fill();
+
+          // Правая грань
+          ctx.fillStyle = '#38BDF8';
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 56);
+          ctx.lineTo(cx + 54, cy - 26);
+          ctx.lineTo(cx + 54, cy + 36);
+          ctx.lineTo(cx, cy + 66);
+          ctx.closePath();
+          ctx.fill();
+
+          // Верхняя грань
+          ctx.fillStyle = '#F59E0B';
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 56);
+          ctx.lineTo(cx + 54, cy - 26);
+          ctx.lineTo(cx, cy + 4);
+          ctx.lineTo(cx - 54, cy - 26);
+          ctx.closePath();
+          ctx.fill();
+
+          // Резкие рёбра
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 56); ctx.lineTo(cx + 54, cy - 26); ctx.lineTo(cx + 54, cy + 36);
+          ctx.lineTo(cx, cy + 66); ctx.lineTo(cx - 54, cy + 36); ctx.lineTo(cx - 54, cy - 26);
+          ctx.closePath();
+          ctx.moveTo(cx, cy + 4); ctx.lineTo(cx, cy + 66);
+          ctx.moveTo(cx, cy + 4); ctx.lineTo(cx + 54, cy - 26);
+          ctx.moveTo(cx, cy + 4); ctx.lineTo(cx - 54, cy - 26);
+          ctx.stroke();
+
+          // Справа — резкая типографика, калибровочные полосы и мини-код
+          ctx.fillStyle = '#F8FAFC';
+          ctx.font = 'bold 20px "Rubik", sans-serif';
+          ctx.fillText('PNG / ZIP', 194, 62);
+
+          ctx.fillStyle = '#38BDF8';
+          ctx.font = '600 12px monospace';
+          ctx.fillText('CRC32: 9F4A2C1E', 194, 86);
+          ctx.fillStyle = '#94A3B8';
+          ctx.fillText('01001011 01000001', 194, 106);
+
+          // Чёткие цветовые тестовые полосы
+          const swatchColors = ['#1D4ED8', '#38BDF8', '#34D399', '#F59E0B', '#EC4899'];
+          swatchColors.forEach((col, idx) => {
+            ctx.fillStyle = col;
+            ctx.fillRect(194 + idx * 27, 122, 22, 22);
+          });
+
+          // Плашка 100% точности
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.2)';
+          ctx.strokeStyle = '#34D399';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(194, 160, 136, 30);
+          ctx.strokeRect(194, 160, 136, 30);
+          ctx.fillStyle = '#6EE7B7';
+          ctx.font = 'bold 12px "Inter", sans-serif';
+          ctx.fillText('100% ПИКСЕЛЬ-В-ПИКСЕЛЬ', 200, 179);
+        } catch (err) {
+          // Безопасная обработка ошибки canvas
+        }
+      }
+
+      // Богатая градиентно-детализированная сцена для демонстрации артефактов JPEG
+      let cachedLossySourceImageData = null;
+
+      function drawLossyOriginal(canvas) {
+        try {
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          const w = canvas.width;
+          const h = canvas.height;
+
+          // Закатное небо (плавный градиент — на нём отлично видно квантование цвета)
+          const sky = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+          sky.addColorStop(0, '#0f172a');
+          sky.addColorStop(0.42, '#4f46e5');
+          sky.addColorStop(0.78, '#ec4899');
+          sky.addColorStop(1, '#fbbf24');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, w, h * 0.65);
+
+          // Солнце с мягким ореолом
+          const sunGlow = ctx.createRadialGradient(255, 76, 8, 255, 76, 68);
+          sunGlow.addColorStop(0, '#fffbeb');
+          sunGlow.addColorStop(0.32, '#fde047');
+          sunGlow.addColorStop(0.68, 'rgba(251, 146, 60, 0.45)');
+          sunGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = sunGlow;
+          ctx.beginPath();
+          ctx.arc(255, 76, 68, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Дальний горный хребет
+          ctx.fillStyle = '#312e81';
+          ctx.beginPath();
+          ctx.moveTo(0, 148);
+          ctx.lineTo(52, 86);
+          ctx.lineTo(108, 126);
+          ctx.lineTo(174, 72);
+          ctx.lineTo(232, 120);
+          ctx.lineTo(304, 88);
+          ctx.lineTo(w, 134);
+          ctx.lineTo(w, 150);
+          ctx.lineTo(0, 150);
+          ctx.closePath();
+          ctx.fill();
+
+          // Ближние горы с подсветкой граней
+          ctx.fillStyle = '#1e1b4b';
+          ctx.beginPath();
+          ctx.moveTo(0, 150);
+          ctx.lineTo(34, 110);
+          ctx.lineTo(94, 146);
+          ctx.lineTo(154, 96);
+          ctx.lineTo(212, 148);
+          ctx.lineTo(282, 114);
+          ctx.lineTo(w, 150);
+          ctx.closePath();
+          ctx.fill();
+
+          // Отражение в воде
+          const lake = ctx.createLinearGradient(0, 148, 0, h);
+          lake.addColorStop(0, '#4338ca');
+          lake.addColorStop(0.5, '#1e293b');
+          lake.addColorStop(1, '#090d16');
+          ctx.fillStyle = lake;
+          ctx.fillRect(0, 148, w, h - 148);
+
+          // Солнечная дорожка на воде
+          for (let i = 0; i < 12; i++) {
+            const y = 154 + i * 5.8;
+            const barW = 54 - i * 3.2;
+            ctx.fillStyle = `rgba(253, 224, 71, ${0.7 - i * 0.045})`;
+            ctx.fillRect(255 - barW / 2, y, barW, 2.5);
+          }
+
+          // Контрастная резкая графика и мелкий текст (отлично показывают размытие и блоки 8×8)
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.fillRect(14, 14, 122, 42);
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(14, 14, 122, 42);
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 16px "Rubik", sans-serif';
+          ctx.fillText('HD 100%', 26, 36);
+          ctx.fillStyle = '#FCD34D';
+          ctx.font = '600 10px monospace';
+          ctx.fillText('24-bit RGB • RAW', 26, 49);
+
+          cachedLossySourceImageData = ctx.getImageData(0, 0, w, h);
+        } catch (err) {
+          // Безопасная обработка
+        }
+      }
+
+      // Интерактивная симуляция артефактов JPEG (блоки 8×8, квантование, субдискретизация)
+      function renderLossyPreview(quality) {
+        try {
+          const origCanvas = document.getElementById('lossyOrigCanvas');
+          const compCanvas = document.getElementById('lossyCompCanvas');
+          if (!cachedLossySourceImageData) {
+            drawLossyOriginal(origCanvas);
+          }
+          if (!cachedLossySourceImageData) return;
+
+          const ctx = compCanvas.getContext('2d');
+          const w = compCanvas.width;
+          const h = compCanvas.height;
+          const src = cachedLossySourceImageData.data;
+          const outImg = ctx.createImageData(w, h);
+          const dst = outImg.data;
+
+          // Нормализованный уровень потерь: 0 (при 90%) -> 1 (при 5%)
+          const lossFactor = Math.max(0, Math.min(1, (90 - quality) / 85));
+
+          // Размер макроблока: от 1px (при 90%) до 14px (при 5%, усиленные JPEG-блоки)
+          let blockSize = 1;
+          if (quality < 82) blockSize = 2;
+          if (quality < 68) blockSize = 4;
+          if (quality < 50) blockSize = 6;
+          if (quality < 34) blockSize = 8;
+          if (quality < 20) blockSize = 11;
+          if (quality < 12) blockSize = 14;
+
+          // Шаг квантования цвета (создаёт заметный бандинг и потерю полутонов)
+          const quantStep = Math.max(1, Math.round(1 + Math.pow(lossFactor, 1.7) * 58));
+
+          // Проход по блокам с усреднением и квантованием
+          for (let by = 0; by < h; by += blockSize) {
+            for (let bx = 0; bx < w; bx += blockSize) {
+              let sumR = 0, sumG = 0, sumB = 0, count = 0;
+              const maxY = Math.min(by + blockSize, h);
+              const maxX = Math.min(bx + blockSize, w);
+
+              for (let y = by; y < maxY; y++) {
+                for (let x = bx; x < maxX; x++) {
+                  const idx = (y * w + x) * 4;
+                  sumR += src[idx];
+                  sumG += src[idx + 1];
+                  sumB += src[idx + 2];
+                  count++;
+                }
+              }
+
+              const avgR = sumR / count;
+              const avgG = sumG / count;
+              const avgB = sumB / count;
+
+              // Квантованный цвет блока
+              const qAvgR = Math.round(avgR / quantStep) * quantStep;
+              const qAvgG = Math.round(avgG / quantStep) * quantStep;
+              const qAvgB = Math.round(avgB / quantStep) * quantStep;
+
+              // Смешиваем исходный пиксель и усреднённый блок в зависимости от lossFactor
+              const blockBlend = Math.min(1, Math.pow(lossFactor, 0.85) * 1.08);
+
+              for (let y = by; y < maxY; y++) {
+                for (let x = bx; x < maxX; x++) {
+                  const idx = (y * w + x) * 4;
+                  // Лёгкий «звон» (ringing) на границах 8×8 при очень низком качестве
+                  const isEdge = (x === bx || y === by) && blockSize >= 8;
+                  const edgeNoise = isEdge ? ((bx + by) % 2 === 0 ? 10 : -10) * lossFactor : 0;
+
+                  const r = src[idx] * (1 - blockBlend) + qAvgR * blockBlend + edgeNoise;
+                  const g = src[idx + 1] * (1 - blockBlend) + qAvgG * blockBlend + edgeNoise * 0.7;
+                  const b = src[idx + 2] * (1 - blockBlend) + qAvgB * blockBlend - edgeNoise * 0.5;
+
+                  dst[idx] = Math.max(0, Math.min(255, r));
+                  dst[idx + 1] = Math.max(0, Math.min(255, g));
+                  dst[idx + 2] = Math.max(0, Math.min(255, b));
+                  dst[idx + 3] = 255;
+                }
+              }
+            }
+          }
+
+          ctx.putImageData(outImg, 0, 0);
+
+          // Расчёт реалистичного размера JPEG (от ~65 КБ при 5% до ~820 КБ при 90%)
+          const origKb = 2457; // 2.4 МБ
+          const compKb = Math.round(65 + Math.pow((quality - 5) / 85, 1.85) * 755);
+          const ratio = (origKb / compKb).toFixed(1);
+
+          lossyQualityOut.textContent = `${quality}%`;
+          lossySizeBadge.textContent = `${compKb} КБ`;
+          lossyRatioOut.textContent = `в ${ratio}× меньше`;
+        } catch (err) {
+          // Безопасная обработка
+        }
+      }
+
+      /* =======================================================================
+         4. ОТКРЫТИЕ И ЗАКРЫТИЕ МОДАЛЬНЫХ ОКОН (С ПАУЗОЙ АВТОЛИСТАНИЯ)
+         ======================================================================= */
+      function openModal(modalEl, type) {
+        closeAllModals(false);
+        isModalOpen = true;
+        modalEl.classList.add('open');
+
+        if (type === 'lossless') {
+          drawLosslessScene(document.getElementById('losslessOrigCanvas'));
+          drawLosslessScene(document.getElementById('losslessCompCanvas'));
+        } else if (type === 'lossy') {
+          drawLossyOriginal(document.getElementById('lossyOrigCanvas'));
+          renderLossyPreview(Number(lossyQualitySlider.value));
+        }
+      }
+
+      function closeAllModals(clearHash = true) {
+        losslessModal.classList.remove('open');
+        lossyModal.classList.remove('open');
+        isModalOpen = false;
+        lastTick = performance.now();
+
+        if (clearHash && (window.location.hash === '#lossless-demo' || window.location.hash === '#lossy-demo')) {
+          try {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+          } catch (e) {
+            // Игнорируем ограничения sandbox iframe
+          }
+        }
+      }
+
+      openLosslessLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        openModal(losslessModal, 'lossless');
+      });
+
+      openLossyLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        openModal(lossyModal, 'lossy');
+      });
+
+      document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => closeAllModals(true));
+      });
+
+      [losslessModal, lossyModal].forEach((backdrop) => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) {
+            closeAllModals(true);
+          }
+        });
+      });
+
+      lossyQualitySlider.addEventListener('input', (e) => {
+        renderLossyPreview(Number(e.target.value));
+      });
+
+      /* =======================================================================
+         5. СОБЫТИЯ НАВИГАЦИИ, КЛАВИАТУРЫ И СВАЙПОВ
+         ======================================================================= */
+      playPauseBtn.addEventListener('click', () => {
+        isAutoPlaying = !isAutoPlaying;
+        updatePlayButton();
+      });
+
+      prevBtn.addEventListener('click', () => showSlide(currentIdx - 1));
+      nextBtn.addEventListener('click', () => showSlide(currentIdx + 1));
+
+      // Пауза при наведении мыши на слайд
+      scaler.addEventListener('mouseenter', () => { isHoverPaused = true; });
+      scaler.addEventListener('mouseleave', () => { isHoverPaused = false; });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isModalOpen) {
+          e.preventDefault();
+          closeAllModals(true);
+          return;
+        }
+        if (isModalOpen) return;
+
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          showSlide(currentIdx + 1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          showSlide(currentIdx - 1);
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          isAutoPlaying = !isAutoPlaying;
+          updatePlayButton();
+        }
+      });
+
+      // Свайпы на телефоне (отключаются, если открыто модальное окно или двигается ползунок)
+      let touchStartX = 0;
+      document.addEventListener('touchstart', (e) => {
+        if (isModalOpen) return;
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+
+      document.addEventListener('touchend', (e) => {
+        if (isModalOpen) return;
+        const dx = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(dx) > 45) {
+          if (dx < 0) showSlide(currentIdx + 1);
+          else showSlide(currentIdx - 1);
+        }
+      }, { passive: true });
+
+      /* =======================================================================
+         6. ИНИЦИАЛИЗАЦИЯ
+         ======================================================================= */
+      window.addEventListener('resize', fitDeckToViewport);
+      window.addEventListener('DOMContentLoaded', () => {
+        initImageFallbacks();
+        fitDeckToViewport();
+        showSlide(0);
+        updatePlayButton();
+
+        // Поддержка прямого открытия модалки по якорю URL
+        if (window.location.hash === '#lossless-demo') {
+          showSlide(3);
+          openModal(losslessModal, 'lossless');
+        } else if (window.location.hash === '#lossy-demo') {
+          showSlide(3);
+          openModal(lossyModal, 'lossy');
+        }
+
+        lastTick = performance.now();
+        requestAnimationFrame(autoplayLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
