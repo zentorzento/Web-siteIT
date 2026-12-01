@@ -1726,5 +1726,16 @@
       });
     })();
   </script>
+  <script>
+window.addEventListener('DOMContentLoaded', () => {
+  const tabs = [...document.querySelectorAll('header button, header a, [role="tab"], button')];
+  const archTab = tabs.find(el => el.textContent.toLowerCase().includes('архиватор'));
+  const espTab = tabs.find(el => el.textContent.toLowerCase().includes('киберспорт'));
+
+  if (location.hash === '#esports' && espTab) espTab.click();
+  if (archTab) archTab.addEventListener('click', () => history.replaceState(null, '', '#archivers'));
+  if (espTab) espTab.addEventListener('click', () => history.replaceState(null, '', '#esports'));
+});
+</script>
 </body>
 </html>
