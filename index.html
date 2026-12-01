@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Архиваторы и архивация · Киберспорт</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & RESET
+       ========================================================================== */
+    :root {
+      --header-h: 58px;
+
+      /* Tab 1: Archivers (Dark Indigo + Blue / Amber) */
+      --arch-bg: #0d111d;
+      --arch-surface: rgba(20, 24, 36, 0.88);
+      --arch-card: rgba(24, 31, 48, 0.9);
+      --arch-border: rgba(59, 130, 246, 0.22);
+      --arch-border-hover: rgba(59, 130, 246, 0.56);
+      --arch-blue: #3b82f6;
+      --arch-blue-soft: rgba(59, 130, 246, 0.16);
+      --arch-amber: #f59e0b;
+      --arch-amber-soft: rgba(245, 158, 11, 0.16);
+
+      /* Tab 2: Esports (Dark Cyber-Slate + Cyan) */
+      --esp-bg: #060b10;
+      --esp-surface: rgba(10, 19, 28, 0.88);
+      --esp-card: rgba(13, 25, 36, 0.9);
+      --esp-border: rgba(0, 229, 255, 0.2);
+      --esp-border-hover: rgba(0, 229, 255, 0.55);
+      --esp-cyan: #00e5ff;
+      --esp-cyan-soft: rgba(0, 229, 255, 0.14);
+
+      /* Shared Typography & Radii */
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background-color: var(--arch-bg);
+      line-height: 1.45;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.45s ease;
+    }
+
+    body.theme-esports {
+      background-color: var(--esp-bg);
+    }
+
+    /* ==========================================================================
+       2. AMBIENT BACKGROUND LAYERS (POINTER-EVENTS: NONE)
+       ========================================================================== */
+    .ambient-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    body.theme-archivers .ambient-archivers {
+      opacity: 1;
+    }
+
+    body.theme-esports .ambient-esports {
+      opacity: 1;
+    }
+
+    /* Archivers Background Glow & Subtle Grid */
+    .ambient-archivers {
+      background:
+        radial-gradient(circle at 12% 16%, rgba(59, 130, 246, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 88% 20%, rgba(245, 158, 11, 0.1) 0%, transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(59, 130, 246, 0.1) 0%, transparent 45%),
+        #0d111d;
+    }
+
+    .ambient-grid {
+      position: absolute;
+      inset: -48px;
+      background-image:
+        linear-gradient(rgba(59, 130, 246, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59, 130, 246, 0.045) 1px, transparent 1px);
+      background-size: 48px 48px;
+      animation: gridDrift 28s linear infinite;
+    }
+
+    .ambient-esports {
+      background:
+        radial-gradient(circle at 14% 18%, rgba(0, 229, 255, 0.11) 0%, transparent 42%),
+        radial-gradient(circle at 86% 78%, rgba(0, 180, 216, 0.1) 0%, transparent 44%),
+        #060b10;
+    }
+
+    .ambient-esports .ambient-grid {
+      background-image:
+        linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.04) 1px, transparent 1px);
+    }
+
+    @keyframes gridDrift {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(48px, 48px, 0); }
+    }
+
+    /* Floating Archive Badges (Low Opacity, Non-Intrusive) */
+    .float-badge {
+      position: absolute;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: rgba(147, 197, 253, 0.55);
+      background: rgba(20, 24, 36, 0.5);
+      border: 1px solid rgba(59, 130, 246, 0.22);
+      opacity: 0.42;
+      user-select: none;
+    }
+
+    .float-badge.amber {
+      color: rgba(251, 191, 36, 0.6);
+      border-color: rgba(245, 158, 11, 0.24);
+    }
+
+    .fb-1 { top: 84px; left: 1.5%; animation: driftA 13s ease-in-out infinite; }
+    .fb-2 { top: 24%; right: 1.5%; animation: driftB 15s ease-in-out infinite; }
+    .fb-3 { top: 50%; left: 1%; animation: driftC 14s ease-in-out infinite; }
+    .fb-4 { top: 60%; right: 1.2%; animation: driftA 16s ease-in-out infinite reverse; }
+    .fb-5 { bottom: 18%; left: 2%; animation: driftB 12s ease-in-out infinite; }
+    .fb-6 { bottom: 22%; right: 2.2%; animation: driftC 15s ease-in-out infinite reverse; }
+    .fb-7 { top: 72px; right: 20%; animation: driftA 17s ease-in-out infinite; }
+
+    /* Subtle CSS 3D Rotating Cube (Bottom-Left Corner) */
+    .ambient-cube-wrap {
+      position: absolute;
+      bottom: 34px;
+      left: 24px;
+      width: 52px;
+      height: 52px;
+      perspective: 400px;
+      opacity: 0.36;
+    }
+
+    .ambient-cube {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      animation: rotateCube 14s linear infinite;
+    }
+
+    .cube-face {
+      position: absolute;
+      width: 52px;
+      height: 52px;
+      border-radius: 7px;
+      background: rgba(59, 130, 246, 0.08);
+      border: 1.5px solid rgba(59, 130, 246, 0.55);
+      box-shadow: inset 0 0 10px rgba(245, 158, 11, 0.2);
+    }
+
+    .cube-face.f1 { transform: rotateY(0deg) translateZ(26px); }
+    .cube-face.f2 { transform: rotateY(180deg) translateZ(26px); border-color: rgba(245, 158, 11, 0.55); }
+    .cube-face.f3 { transform: rotateY(90deg) translateZ(26px); }
+    .cube-face.f4 { transform: rotateY(-90deg) translateZ(26px); border-color: rgba(245, 158, 11, 0.55); }
+    .cube-face.f5 { transform: rotateX(90deg) translateZ(26px); }
+    .cube-face.f6 { transform: rotateX(-90deg) translateZ(26px); }
+
+    @keyframes rotateCube {
+      0% { transform: rotateX(-20deg) rotateY(0deg); }
+      100% { transform: rotateX(-20deg) rotateY(360deg); }
+    }
+
+    /* Subtle Glowing Sphere (Bottom-Right Corner) */
+    .ambient-sphere-wrap {
+      position: absolute;
+      bottom: 28px;
+      right: 22px;
+      width: 64px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.38;
+    }
+
+    .sphere-core {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #93c5fd, #3b82f6 55%, #1e3a8a 95%);
+      box-shadow: 0 0 24px rgba(59, 130, 246, 0.75), 0 0 38px rgba(245, 158, 11, 0.35);
+      animation: spherePulse 4s ease-in-out infinite;
+    }
+
+    .sphere-ring {
+      position: absolute;
+      inset: 4px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(59, 130, 246, 0.45);
+      border-top-color: rgba(245, 158, 11, 0.7);
+      animation: ringSpin 8s linear infinite;
+    }
+
+    @keyframes spherePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    @keyframes ringSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Floating Esports Team Badges */
+    .esports-float {
+      position: absolute;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: rgba(0, 229, 255, 0.55);
+      background: rgba(10, 19, 28, 0.55);
+      border: 1px solid rgba(0, 229, 255, 0.18);
+      opacity: 0.34;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .ef-1 { top: 82px; left: 2%; animation: driftA 14s ease-in-out infinite; }
+    .ef-2 { top: 20%; right: 2%; animation: driftB 16s ease-in-out infinite; }
+    .ef-3 { top: 38%; left: 1.2%; animation: driftC 15s ease-in-out infinite; }
+    .ef-4 { top: 54%; right: 1.5%; animation: driftA 13s ease-in-out infinite reverse; }
+    .ef-5 { bottom: 26%; left: 2%; animation: driftB 17s ease-in-out infinite; }
+    .ef-6 { bottom: 16%; right: 2%; animation: driftC 14s ease-in-out infinite reverse; }
+    .ef-7 { top: 76px; right: 19%; animation: driftB 18s ease-in-out infinite; }
+    .ef-8 { bottom: 8%; left: 18%; animation: driftA 15s ease-in-out infinite; }
+    .ef-9 { bottom: 6%; right: 22%; animation: driftC 16s ease-in-out infinite; }
+
+    @keyframes driftA {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); }
+      50% { transform: translate3d(10px, -14px, 0) rotate(2deg); }
+    }
+    @keyframes driftB {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(2deg); }
+      50% { transform: translate3d(-12px, 14px, 0) rotate(-3deg); }
+    }
+    @keyframes driftC {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(8px, -12px, 0); }
+    }
+
+    /* ==========================================================================
+       3. STICKY COMPACT TOP HEADER BAR (~58PX)
+       ========================================================================== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      min-height: var(--header-h);
+      background: rgba(13, 17, 29, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--arch-border);
+      transition: background-color 0.4s ease, border-color 0.4s ease;
+    }
+
+    body.theme-esports .site-header {
+      background: rgba(6, 11, 16, 0.88);
+      border-bottom-color: var(--esp-border);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1540px;
+      margin: 0 auto;
+      padding: 0 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .header-inner {
+      min-height: var(--header-h);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+      padding: 6px 0;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, var(--arch-blue), var(--arch-amber));
+      color: #0d111d;
+      box-shadow: 0 0 16px rgba(59, 130, 246, 0.35);
+      transition: background 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    body.theme-esports .brand-icon {
+      background: linear-gradient(135deg, #00e5ff, #0284c7);
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.38);
+    }
+
+    .header-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Center Tab Switcher */
+    .tab-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: #ffffff;
+    }
+
+    .tab-btn.active[data-tab="archivers"] {
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(59, 130, 246, 0.42);
+    }
+
+    .tab-btn.active[data-tab="esports"] {
+      background: linear-gradient(135deg, #0891b2, #00e5ff);
+      color: #060b10;
+      box-shadow: 0 4px 16px rgba(0, 229, 255, 0.4);
+    }
+
+    /* Right Author Credit (ONLY occurrence on entire page) */
+    .header-author {
+      justify-self: end;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      white-space: nowrap;
+      transition: border-color 0.3s ease;
+    }
+
+    body.theme-archivers .header-author {
+      border-color: rgba(59, 130, 246, 0.32);
+    }
+
+    body.theme-esports .header-author {
+      border-color: rgba(0, 229, 255, 0.32);
+    }
+
+    .author-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #3b82f6;
+      box-shadow: 0 0 8px #3b82f6;
+      transition: background-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    body.theme-esports .author-dot {
+      background: var(--esp-cyan);
+      box-shadow: 0 0 8px var(--esp-cyan);
+    }
+
+    /* ==========================================================================
+       4. MAIN WORKSPACE & TAB PANELS
+       ========================================================================== */
+    .page-main {
+      flex: 1;
+      padding: 16px 0 26px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      animation: panelFade 0.35s ease-out;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    @keyframes panelFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       5. TAB 1: ARCHIVERS LAYOUT & WIDGETS
+       ========================================================================== */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr) 280px;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .arch-panel {
+      background: var(--arch-surface);
+      border: 1px solid var(--arch-border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+
+    .arch-panel:hover {
+      border-color: var(--arch-border-hover);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5), 0 0 22px rgba(59, 130, 246, 0.14);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .panel-head h2 {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.01em;
+    }
+
+    .panel-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--arch-blue-soft);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .panel-pill.amber {
+      background: var(--arch-amber-soft);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.32);
+    }
+
+    /* Simulator Controls */
+    .sim-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sim-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .sim-row strong {
+      color: #93c5fd;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .file-type-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .type-btn {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(13, 17, 29, 0.78);
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+    }
+
+    .type-btn:hover {
+      border-color: var(--arch-blue);
+      color: #ffffff;
+    }
+
+    .type-btn.active {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: var(--arch-blue);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.22);
+    }
+
+    .type-btn span.hint {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      opacity: 0.78;
+    }
+
+    .volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.95);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--arch-blue), var(--arch-amber));
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.75);
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .volume-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    /* Live Resulting Sizes for 7z, RAR, ZIP */
+    .sim-results {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 10px;
+      border-radius: var(--radius-md);
+      background: rgba(13, 17, 29, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .sim-res-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sim-res-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .sim-res-head .fmt-name {
+      color: #e2e8f0;
+    }
+
+    .sim-res-head .fmt-size {
+      font-family: var(--font-mono);
+      color: #93c5fd;
+    }
+
+    .sim-res-head .fmt-size.amber {
+      color: #fbbf24;
+    }
+
+    .sim-bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.9);
+      overflow: hidden;
+    }
+
+    .sim-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      width: 100%;
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sim-bar-fill.fill-7z {
+      background: linear-gradient(90deg, #d97706, #fbbf24);
+    }
+
+    .sim-bar-fill.fill-rar {
+      background: linear-gradient(90deg, #2563eb, #60a5fa);
+    }
+
+    .sim-bar-fill.fill-zip {
+      background: linear-gradient(90deg, #4f46e5, #818cf8);
+    }
+
+    .recompress-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(245, 158, 11, 0.22));
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .recompress-btn:hover {
+      transform: translateY(-2px);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.44), rgba(245, 158, 11, 0.34));
+      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.28);
+    }
+
+    .recompress-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Center 16:9 Presentation Frame (Shared Architecture) */
+    .pres-column {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .pres-frame-wrap {
+      border-radius: 18px;
+      padding: 2px;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.72), rgba(245, 158, 11, 0.52), rgba(59, 130, 246, 0.65));
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.6), 0 0 28px rgba(59, 130, 246, 0.16);
+      overflow: hidden;
+    }
+
+    .pres-frame-wrap.esports-frame {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.7), rgba(14, 165, 233, 0.45), rgba(0, 229, 255, 0.6));
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65), 0 0 28px rgba(0, 229, 255, 0.16);
+    }
+
+    .pres-aspect {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0a0f1c;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .pres-aspect iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    /* Right Column: Format Comparison */
+    .compare-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      justify-content: space-evenly;
+    }
+
+    .compare-item {
+      background: rgba(13, 17, 29, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .compare-item:hover {
+      transform: translateY(-2px);
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+
+    .compare-item.top-pick:hover {
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .compare-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .compare-pct {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: #60a5fa;
+    }
+
+    .compare-item.top-pick .compare-pct {
+      color: #fbbf24;
+    }
+
+    .compare-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.92);
+      overflow: hidden;
+    }
+
+    .compare-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb, #60a5fa);
+      transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .compare-item.top-pick .compare-fill {
+      background: linear-gradient(90deg, #d97706, #fbbf24);
+    }
+
+    .compare-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* Bottom Strip: 4 Key Algorithm Cards */
+    .algo-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .algo-card {
+      background: var(--arch-card);
+      border: 1px solid var(--arch-border);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.28s ease;
+    }
+
+    .algo-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--arch-border-hover);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.42), 0 0 18px rgba(59, 130, 246, 0.16);
+    }
+
+    .algo-card-top {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .algo-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--arch-blue);
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.7);
+      flex-shrink: 0;
+    }
+
+    .algo-dot.amber {
+      background: var(--arch-amber);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
+    }
+
+    .algo-card h3 {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .algo-card p {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* ==========================================================================
+       6. TAB 2: ESPORTS LAYOUT & VISUAL PHOTO CARDS (ZERO EXTRA BUTTONS)
+       ========================================================================== */
+    .esports-grid {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr) 270px;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .esports-side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      justify-content: space-between;
+    }
+
+    .photo-card {
+      flex: 1;
+      background: var(--esp-card);
+      border: 1px solid var(--esp-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .photo-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--esp-border-hover);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), 0 0 22px rgba(0, 229, 255, 0.16);
+    }
+
+    .photo-media {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: #08121c;
+      position: relative;
+    }
+
+    .photo-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .photo-card:hover .photo-media img {
+      transform: scale(1.06);
+    }
+
+    .photo-info {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .photo-info h3 {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .photo-info h3::before {
+      content: "";
+      width: 3px;
+      height: 13px;
+      border-radius: 2px;
+      background: var(--esp-cyan);
+      box-shadow: 0 0 8px rgba(0, 229, 255, 0.7);
+      flex-shrink: 0;
+    }
+
+    .photo-info p {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Bottom Showcase: Past Majors & Tournaments */
+    .majors-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 4px;
+    }
+
+    .majors-heading {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .majors-heading::before {
+      content: "";
+      width: 4px;
+      height: 18px;
+      border-radius: 3px;
+      background: var(--esp-cyan);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.65);
+    }
+
+    .majors-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .major-card {
+      background: var(--esp-card);
+      border: 1px solid var(--esp-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .major-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--esp-border-hover);
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.58), 0 0 20px rgba(0, 229, 255, 0.16);
+    }
+
+    .major-media {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: #08121c;
+    }
+
+    .major-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .major-card:hover .major-media img {
+      transform: scale(1.06);
+    }
+
+    .major-body {
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .major-body h3 {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .major-body p {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* ==========================================================================
+       7. RESPONSIVE BREAKPOINTS (TABLET & MOBILE — PRESENTATION FIRST)
+       ========================================================================== */
+    @media (max-width: 1180px) {
+      .arch-grid,
+      .esports-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .pres-column {
+        grid-column: 1 / -1;
+        order: -1;
+      }
+
+      .esports-side-col {
+        flex-direction: row;
+      }
+
+      .algo-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 920px) {
+      .header-inner {
+        grid-template-columns: 1fr auto;
+        row-gap: 8px;
+      }
+
+      .tab-nav {
+        grid-column: 1 / -1;
+        justify-self: center;
+        order: 3;
+      }
+
+      .majors-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .container {
+        padding: 0 12px;
+      }
+
+      .header-title {
+        font-size: 14px;
+      }
+
+      .header-author {
+        font-size: 11.5px;
+        padding: 5px 10px;
+      }
+
+      .tab-btn {
+        padding: 8px 16px;
+        font-size: 13px;
+      }
+
+      .arch-grid,
+      .esports-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .esports-side-col {
+        flex-direction: column;
+      }
+
+      .algo-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .ambient-cube-wrap,
+      .ambient-sphere-wrap {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body class="theme-archivers">
+
+  <!-- =========================================================================
+       AMBIENT LAYER 1: ARCHIVERS (FLOATING BADGES + 3D CUBE + GLOWING SPHERE)
+       ========================================================================= -->
+  <div class="ambient-layer ambient-archivers" aria-hidden="true">
+    <div class="ambient-grid"></div>
+    <span class="float-badge amber fb-1">.7z</span>
+    <span class="float-badge fb-2">ZIP</span>
+    <span class="float-badge fb-3">RAR</span>
+    <span class="float-badge fb-4">TAR.GZ</span>
+    <span class="float-badge amber fb-5">LZMA</span>
+    <span class="float-badge fb-6">AES-256</span>
+    <span class="float-badge amber fb-7">ZSTD</span>
+
+    <div class="ambient-cube-wrap">
+      <div class="ambient-cube">
+        <div class="cube-face f1"></div>
+        <div class="cube-face f2"></div>
+        <div class="cube-face f3"></div>
+        <div class="cube-face f4"></div>
+        <div class="cube-face f5"></div>
+        <div class="cube-face f6"></div>
+      </div>
+    </div>
+
+    <div class="ambient-sphere-wrap">
+      <div class="sphere-ring"></div>
+      <div class="sphere-core"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       AMBIENT LAYER 2: ESPORTS (FLOATING TEAMS & DISCIPLINES)
+       ========================================================================= -->
+  <div class="ambient-layer ambient-esports" aria-hidden="true">
+    <div class="ambient-grid"></div>
+    <span class="esports-float ef-1">Team Spirit</span>
+    <span class="esports-float ef-2">BC.Game</span>
+    <span class="esports-float ef-3">Team Vitality</span>
+    <span class="esports-float ef-4">NAVI</span>
+    <span class="esports-float ef-5">FaZe Clan</span>
+    <span class="esports-float ef-6">G2 Esports</span>
+    <span class="esports-float ef-7">MOUZ</span>
+    <span class="esports-float ef-8">CS2</span>
+    <span class="esports-float ef-9">Dota 2</span>
+  </div>
+
+  <!-- =========================================================================
+       STICKY COMPACT TOP HEADER BAR
+       ========================================================================= -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-inner">
+        <!-- Left: Active Section Icon + Title -->
+        <div class="header-brand">
+          <span class="brand-icon" id="brandIcon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 8v13H3V8"/>
+              <path d="M1 3h22v5H1z"/>
+              <path d="M10 12h4"/>
+            </svg>
+          </span>
+          <span class="header-title" id="headerTitle">Архиваторы и архивация</span>
+        </div>
+
+        <!-- Center: Two Presentation Switcher Tabs -->
+        <nav class="tab-nav" role="tablist" aria-label="Выбор презентации">
+          <button
+            type="button"
+            class="tab-btn active"
+            id="tabBtnArchivers"
+            data-tab="archivers"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panelArchivers"
+          >
+            Архиваторы
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            id="tabBtnEsports"
+            data-tab="esports"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panelEsports"
+          >
+            Киберспорт
+          </button>
+        </nav>
+
+        <!-- Right: Single Author Credit on the Entire Page -->
+        <div class="header-author">
+          <span class="author-dot" aria-hidden="true"></span>
+          <span>Выполнил: Карунос Герман ПО-22</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       MAIN CONTENT AREA
+       ========================================================================= -->
+  <main class="page-main">
+    <div class="container">
+
+      <!-- =====================================================================
+           TAB 1: АРХИВАТОРЫ
+           ===================================================================== -->
+      <section class="tab-panel active" id="panelArchivers" role="tabpanel" aria-labelledby="tabBtnArchivers">
+        <div class="arch-grid">
+
+          <!-- Left Column: Interactive Compression Simulator -->
+          <aside class="arch-panel" aria-label="Симулятор сжатия">
+            <div class="panel-head">
+              <h2>Симулятор сжатия</h2>
+              <span class="panel-pill amber">Live</span>
+            </div>
+
+            <div class="sim-block">
+              <div class="sim-row">
+                <span>Тип файлов</span>
+              </div>
+              <div class="file-type-grid" id="fileTypeGroup">
+                <button type="button" class="type-btn" data-type="text">
+                  <span>Текст и код</span>
+                  <span class="hint">.txt .py</span>
+                </button>
+                <button type="button" class="type-btn active" data-type="office">
+                  <span>Офисные файлы</span>
+                  <span class="hint">.docx .xlsx</span>
+                </button>
+                <button type="button" class="type-btn" data-type="media">
+                  <span>Мультимедиа</span>
+                  <span class="hint">.jpg .mp4</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="sim-block">
+              <div class="sim-row">
+                <span>Исходный объём</span>
+                <strong id="simOrigVal">200 МБ</strong>
+              </div>
+              <input
+                type="range"
+                id="simVolumeSlider"
+                class="volume-slider"
+                min="10"
+                max="500"
+                step="10"
+                value="200"
+                aria-label="Объём исходных файлов в мегабайтах"
+              />
+            </div>
+
+            <div class="sim-results" aria-live="polite">
+              <div class="sim-res-item">
+                <div class="sim-res-head">
+                  <span class="fmt-name">7z (LZMA)</span>
+                  <span class="fmt-size amber" id="res7z">32 МБ (-84%)</span>
+                </div>
+                <div class="sim-bar-track">
+                  <div class="sim-bar-fill fill-7z" id="bar7z" style="width: 16%;"></div>
+                </div>
+              </div>
+
+              <div class="sim-res-item">
+                <div class="sim-res-head">
+                  <span class="fmt-name">RAR</span>
+                  <span class="fmt-size" id="resRar">44 МБ (-78%)</span>
+                </div>
+                <div class="sim-bar-track">
+                  <div class="sim-bar-fill fill-rar" id="barRar" style="width: 22%;"></div>
+                </div>
+              </div>
+
+              <div class="sim-res-item">
+                <div class="sim-res-head">
+                  <span class="fmt-name">ZIP</span>
+                  <span class="fmt-size" id="resZip">70 МБ (-65%)</span>
+                </div>
+                <div class="sim-bar-track">
+                  <div class="sim-bar-fill fill-zip" id="barZip" style="width: 35%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="recompress-btn" id="recompressBtn">
+              Сжать заново
+            </button>
+          </aside>
+
+          <!-- Center Column: Archivers Presentation Frame -->
+          <div class="pres-column">
+            <div class="pres-frame-wrap">
+              <div class="pres-aspect">
+                <iframe
+                  id="iframeArchivers"
+                  src="./slides.html"
+                  title="Презентация: Архиваторы и архивация"
+                  allowfullscreen
+                ></iframe>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Format Comparison -->
+          <aside class="arch-panel" aria-label="Сравнение форматов">
+            <div class="panel-head">
+              <h2>Сравнение форматов</h2>
+              <span class="panel-pill">Рейтинг</span>
+            </div>
+
+            <div class="compare-list" id="compareList">
+              <div class="compare-item top-pick">
+                <div class="compare-top">
+                  <span>7z</span>
+                  <span class="compare-pct">84%</span>
+                </div>
+                <div class="compare-track">
+                  <div class="compare-fill" data-width="84%"></div>
+                </div>
+                <p class="compare-desc">Открытый стандарт с максимальной плотностью LZMA и AES-256.</p>
+              </div>
+
+              <div class="compare-item">
+                <div class="compare-top">
+                  <span>RAR</span>
+                  <span class="compare-pct">78%</span>
+                </div>
+                <div class="compare-track">
+                  <div class="compare-fill" data-width="78%"></div>
+                </div>
+                <p class="compare-desc">Поддерживает многотомные архивы и восстановление данных.</p>
+              </div>
+
+              <div class="compare-item">
+                <div class="compare-top">
+                  <span>TAR + GZIP</span>
+                  <span class="compare-pct">72%</span>
+                </div>
+                <div class="compare-track">
+                  <div class="compare-fill" data-width="72%"></div>
+                </div>
+                <p class="compare-desc">Потоковая упаковка и сжатие, стандарт в серверных системах Linux.</p>
+              </div>
+
+              <div class="compare-item">
+                <div class="compare-top">
+                  <span>ZIP</span>
+                  <span class="compare-pct">65%</span>
+                </div>
+                <div class="compare-track">
+                  <div class="compare-fill" data-width="65%"></div>
+                </div>
+                <p class="compare-desc">Универсальный формат со встроенной поддержкой во всех ОС.</p>
+              </div>
+            </div>
+          </aside>
+
+        </div>
+
+        <!-- Bottom Strip: 4 Key Algorithms -->
+        <div class="algo-grid" aria-label="Ключевые алгоритмы сжатия">
+          <article class="algo-card">
+            <div class="algo-card-top">
+              <span class="algo-dot"></span>
+              <h3>Код Хаффмана</h3>
+            </div>
+            <p>Присваивает частым символам короткие двоичные коды, сокращая объём текста до 40%.</p>
+          </article>
+
+          <article class="algo-card">
+            <div class="algo-card-top">
+              <span class="algo-dot amber"></span>
+              <h3>Алгоритм LZ77</h3>
+            </div>
+            <p>Находит повторяющиеся цепочки байтов в скользящем окне и заменяет их короткими ссылками.</p>
+          </article>
+
+          <article class="algo-card">
+            <div class="algo-card-top">
+              <span class="algo-dot"></span>
+              <h3>Шифрование AES-256</h3>
+            </div>
+            <p>Защищает содержимое и заголовки архива надёжным криптографическим ключом.</p>
+          </article>
+
+          <article class="algo-card">
+            <div class="algo-card-top">
+              <span class="algo-dot amber"></span>
+              <h3>Zstandard (Zstd)</h3>
+            </div>
+            <p>Современный алгоритм, сочетающий высокую степень сжатия и мгновенную скорость распаковки.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           TAB 2: КИБЕРСПОРТ (CLEAN VISUALS & CONCISE INFO, ZERO EXTRA BUTTONS)
+           ===================================================================== -->
+      <section class="tab-panel" id="panelEsports" role="tabpanel" aria-labelledby="tabBtnEsports">
+        <div class="esports-grid">
+
+          <!-- Left Column: 2 Visual Photo Cards -->
+          <aside class="esports-side-col" aria-label="Команды и игроки">
+            <article class="photo-card">
+              <div class="photo-media">
+                <img
+                  src="https://esportsinsider.com/wp-content/uploads/2025/05/Team-Spirit-PGL-Astana.jpg"
+                  alt="Team Spirit на турнире"
+                  referrerpolicy="no-referrer"
+                  loading="lazy"
+                  onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSVfQfSts_RMroPtYBg4Xsnc1QFvc5rUR-UrFsTcoGFPN2o8jPAIqCbsTPe&s=10';}"
+                />
+              </div>
+              <div class="photo-info">
+                <h3>Team Spirit</h3>
+                <p>Чемпионы мейджора и одна из сильнейших команд мира.</p>
+              </div>
+            </article>
+
+            <article class="photo-card">
+              <div class="photo-media">
+                <img
+                  src="https://cdn.oneesports.gg/wp-content/uploads/2024/02/CS2_IEMKatowice2024_donk_TeamSpirit.jpg"
+                  alt="donk из Team Spirit"
+                  referrerpolicy="no-referrer"
+                  loading="lazy"
+                  onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSZ52p9CflKVTL0vx_xgj0Y0v3rGVVdoZI7KgmahdN8h5J3F6vZ6NiJgF0&s=10';}"
+                />
+              </div>
+              <div class="photo-info">
+                <h3>donk · Team Spirit</h3>
+                <p>Яркий представитель нового поколения в CS2.</p>
+              </div>
+            </article>
+          </aside>
+
+          <!-- Center Column: Esports Presentation Frame -->
+          <div class="pres-column">
+            <div class="pres-frame-wrap esports-frame">
+              <div class="pres-aspect">
+                <iframe
+                  id="iframeEsports"
+                  src="./esports_slides.html"
+                  title="Презентация: Киберспорт"
+                  allowfullscreen
+                ></iframe>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: 2 Visual Photo Cards -->
+          <aside class="esports-side-col" aria-label="Профессиональные клубы">
+            <article class="photo-card">
+              <div class="photo-media">
+                <img
+                  src="https://cdn.escharts.com/uploads/public/695/256/547/6952565471219202402654.jpg"
+                  alt="Team Vitality на арене"
+                  referrerpolicy="no-referrer"
+                  loading="lazy"
+                  onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQlowcGiTySq2Nf5CViUKvtv8u471detx1QJiTMf5K_yNfzBroh9AuEx_Cd&s=10';}"
+                />
+              </div>
+              <div class="photo-info">
+                <h3>Team Vitality</h3>
+                <p>Европейский гранд и многократный победитель топ-турниров.</p>
+              </div>
+            </article>
+
+            <article class="photo-card">
+              <div class="photo-media">
+                <img
+                  src="https://www.blockchaingamer.biz/wp-content/uploads/2025/03/bcgame-750x430.jpg"
+                  alt="BC.Game Esports"
+                  referrerpolicy="no-referrer"
+                  loading="lazy"
+                  onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcThYq7GnPAX982RbRt_vxKjFtA3LYpoq4S2Eljvj59akt06Xi4yAC4q8whY&s=10';}"
+                />
+              </div>
+              <div class="photo-info">
+                <h3>BC.Game Esports</h3>
+                <p>Амбициозная команда на профессиональной сцене CS2.</p>
+              </div>
+            </article>
+          </aside>
+
+        </div>
+
+        <!-- Bottom Strip: Past Majors & Major Tournaments Showcase -->
+        <div class="majors-section" aria-label="Прошедшие мейджоры и главные турниры">
+          <h2 class="majors-heading">Прошедшие мейджоры и главные турниры</h2>
+
+          <div class="majors-grid">
+            <article class="major-card">
+              <div class="major-media">
+                <img
+                  src="https://preview.redd.it/shanghai-major-trophy-reveal-v0-0gg9550fxc6e1.jpeg?auto=webp&s=8c82ee526a4992857e24379a821137f01d40ff6a"
+                  alt="Кубок Perfect World Shanghai Major 2024"
+                  referrerpolicy="no-referrer"
+                  loading="lazy"
+                  onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcThw8rCG60kc356vvfatWnGLjbRO3vG3TV23RMeva1ZRu4Y4WQASXpC53w&s=10';}"
+                />
+              </div>
+              <div class="major-body">
+                <h3>Perfect World Shanghai Major 2024</h3>
+                <p>Победитель: Team Spirit · Призовой фонд $1 250 000</p>
+              </div>
+            </article>
+
+            <article class="major-card">
+              <div class="major-media">
+                <img
+                  src="https://www.challengermode.com/_arenablob/20261126.14/assets/hero-Dox8fjHr.png"
+                  alt="PGL Major Copenhagen 2024"
+                  referrerpolicy="no-referrer"
+                  loading="lazy"
+                  onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRRfBy8o9HfyuXj-mbsGN0Q4UCYHl_SN9tQP-qZhsqyR-BQzsl_knIDYqRo&s=10';}"
+                />
+              </div>
+              <div class="major-body">
+                <h3>PGL Major Copenhagen 2024</h3>
+                <p>Победитель: NAVI · Первый мейджор в истории CS2</p>
+              </div>
+            </article>
+
+            <article class="major-card">
+              <div class="major-media">
+                <img
+                  src="https://blog.ggcircuit.com/wp-content/uploads/2025/12/Players-With-Two-Headsets-min.jpg"
+                  alt="Игроки на крупной LAN-арене"
+                  referrerpolicy="no-referrer"
+                  loading="lazy"
+                  onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSk58aF4xBnNrksO5bI5gHVqOY_3y3Q2s5QeNC1hT6RNzVrZCHFICQIxmPH&s=10';}"
+                />
+              </div>
+              <div class="major-body">
+                <h3>Крупнейшие LAN-арены</h3>
+                <p>Полные стадионы и миллионы зрителей на трансляциях</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         1. TAB SWITCHING & HEADER SYNC
+         ======================================================================= */
+      const headerTitle = document.getElementById('headerTitle');
+      const brandIcon = document.getElementById('brandIcon');
+      const tabButtons = document.querySelectorAll('.tab-btn');
+      const panelArchivers = document.getElementById('panelArchivers');
+      const panelEsports = document.getElementById('panelEsports');
+      const iframeArchivers = document.getElementById('iframeArchivers');
+      const iframeEsports = document.getElementById('iframeEsports');
+
+      const ICONS = {
+        archivers: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>',
+        esports: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>'
+      };
+
+      function triggerIframeResize(iframeEl) {
+        try {
+          if (iframeEl && iframeEl.contentWindow) {
+            iframeEl.contentWindow.dispatchEvent(new Event('resize'));
+          }
+        } catch (err) {
+          /* Safe no-op if iframe is cross-origin */
+        }
+      }
+
+      function switchTab(tabName) {
+        const isEsports = tabName === 'esports';
+
+        document.body.classList.toggle('theme-archivers', !isEsports);
+        document.body.classList.toggle('theme-esports', isEsports);
+
+        panelArchivers.classList.toggle('active', !isEsports);
+        panelEsports.classList.toggle('active', isEsports);
+
+        tabButtons.forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+
+        headerTitle.textContent = isEsports ? 'Киберспорт: новая эра' : 'Архиваторы и архивация';
+        brandIcon.innerHTML = isEsports ? ICONS.esports : ICONS.archivers;
+
+        /* Ensure embedded slide deck recalculates viewport scale after becoming visible */
+        requestAnimationFrame(() => {
+          triggerIframeResize(isEsports ? iframeEsports : iframeArchivers);
+        });
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchTab(btn.dataset.tab);
+        });
+      });
+
+      /* =======================================================================
+         2. TAB 1: INTERACTIVE COMPRESSION SIMULATOR (7Z, RAR, ZIP)
+         ======================================================================= */
+      const COMPRESSION_RATIOS = {
+        text:   { s7z: 86, rar: 80, zip: 68 },
+        office: { s7z: 84, rar: 78, zip: 65 },
+        media:  { s7z: 22, rar: 18, zip: 12 }
+      };
+
+      let selectedFileType = 'office';
+      let volumeMb = 200;
+
+      const volumeSlider = document.getElementById('simVolumeSlider');
+      const simOrigVal = document.getElementById('simOrigVal');
+      const res7z = document.getElementById('res7z');
+      const resRar = document.getElementById('resRar');
+      const resZip = document.getElementById('resZip');
+      const bar7z = document.getElementById('bar7z');
+      const barRar = document.getElementById('barRar');
+      const barZip = document.getElementById('barZip');
+      const recompressBtn = document.getElementById('recompressBtn');
+      const typeButtons = document.querySelectorAll('#fileTypeGroup .type-btn');
+
+      function formatResult(orig, pct) {
+        const finalMb = Math.max(1, Math.round(orig * (1 - pct / 100)));
+        const remainWidth = Math.max(8, 100 - pct);
+        return {
+          text: `${finalMb} МБ (-${pct}%)`,
+          width: `${remainWidth}%`
+        };
+      }
+
+      function updateSimulator(replayAnimation) {
+        const ratios = COMPRESSION_RATIOS[selectedFileType];
+        simOrigVal.textContent = `${volumeMb} МБ`;
+
+        const out7z = formatResult(volumeMb, ratios.s7z);
+        const outRar = formatResult(volumeMb, ratios.rar);
+        const outZip = formatResult(volumeMb, ratios.zip);
+
+        res7z.textContent = out7z.text;
+        resRar.textContent = outRar.text;
+        resZip.textContent = outZip.text;
+
+        if (replayAnimation) {
+          bar7z.style.width = '100%';
+          barRar.style.width = '100%';
+          barZip.style.width = '100%';
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              bar7z.style.width = out7z.width;
+              barRar.style.width = outRar.width;
+              barZip.style.width = outZip.width;
+            }, 90);
+          });
+        } else {
+          bar7z.style.width = out7z.width;
+          barRar.style.width = outRar.width;
+          barZip.style.width = outZip.width;
+        }
+      }
+
+      typeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          typeButtons.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedFileType = btn.dataset.type;
+          updateSimulator(true);
+        });
+      });
+
+      volumeSlider.addEventListener('input', (e) => {
+        volumeMb = Number(e.target.value);
+        updateSimulator(false);
+      });
+
+      recompressBtn.addEventListener('click', () => {
+        updateSimulator(true);
+      });
+
+      /* =======================================================================
+         3. INITIALIZE ANIMATED COMPARISON BARS & DEFAULT STATE
+         ======================================================================= */
+      window.addEventListener('DOMContentLoaded', () => {
+        requestAnimationFrame(() => {
+          document.querySelectorAll('#compareList .compare-fill').forEach((bar) => {
+            bar.style.width = bar.dataset.width;
+          });
+        });
+
+        updateSimulator(true);
+
+        if (window.location.hash === '#esports') {
+          switchTab('esports');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
