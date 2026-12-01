@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Киберспорт: новая эра спорта</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" />
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS, RESET & RESPONSIVE 16:9 VIEWPORT STAGE
+       ========================================================================= */
+    :root {
+      --bg-base: #060b10;
+      --bg-card: rgba(12, 22, 33, 0.84);
+      --bg-card-hover: rgba(16, 32, 47, 0.94);
+      --cyan: #00e5ff;
+      --cyan-bright: #00eaff;
+      --cyan-soft: rgba(0, 229, 255, 0.16);
+      --cyan-border: rgba(0, 229, 255, 0.28);
+      --cyan-glow: rgba(0, 229, 255, 0.48);
+      --text-main: #f1f7fa;
+      --text-muted: #9eb3c2;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .viewport-stage {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 82% 18%, rgba(0, 229, 255, 0.11) 0%, transparent 44%),
+        radial-gradient(circle at 14% 85%, rgba(0, 174, 219, 0.08) 0%, transparent 46%),
+        var(--bg-base);
+    }
+
+    .deck-scaler {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      transform-origin: center center;
+      flex-shrink: 0;
+      background: var(--bg-base);
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72);
+      overflow: hidden;
+    }
+
+    /* =========================================================================
+       2. SLIDE TRANSITIONS & BASE LAYOUT
+       ========================================================================= */
+    .slide {
+      width: 1280px;
+      height: 720px;
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: scale(0.985);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.55s;
+      background:
+        radial-gradient(circle at 86% 14%, rgba(0, 229, 255, 0.12) 0%, transparent 42%),
+        radial-gradient(circle at 12% 88%, rgba(0, 229, 255, 0.07) 0%, transparent 40%),
+        var(--bg-base);
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: scale(1);
+      z-index: 2;
+    }
+
+    /* Built-in 1-in-1 HTML layer (shown immediately so there is zero blank flash) */
+    .html-layer {
+      width: 100%;
+      height: 100%;
+      padding: 52px 68px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* When ./kbrsprt.pdf loads successfully, seamlessly swap to rendered PDF canvas */
+    .slide.pdf-ready .html-layer {
+      display: none;
+    }
+
+    .pdf-layer {
+      display: none;
+      width: 100%;
+      height: 100%;
+      padding: 16px;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+      perspective: 1100px;
+    }
+
+    .slide.pdf-ready .pdf-layer {
+      display: flex;
+    }
+
+    .pdf-frame {
+      width: 100%;
+      height: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      background: #060b10;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 229, 255, 0.14);
+      transform-style: preserve-3d;
+      will-change: transform, box-shadow;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.45s ease,
+                  border-color 0.45s ease;
+    }
+
+    .pdf-frame:hover {
+      animation-play-state: paused !important;
+      border-color: rgba(0, 229, 255, 0.72);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.75), 0 0 36px rgba(0, 229, 255, 0.32);
+    }
+
+    .pdf-frame canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      border-radius: 12px;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pdf-frame:hover canvas {
+      transform: scale(1.03);
+    }
+
+    /* =========================================================================
+       3. TYPOGRAPHY & SHARED COMPONENTS FOR BUILT-IN 1-IN-1 SLIDES
+       ========================================================================= */
+    .slide-heading {
+      font-family: 'Rubik', sans-serif;
+      font-size: 38px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 34px;
+      letter-spacing: -0.01em;
+    }
+
+    .slide-heading::before {
+      content: "";
+      display: inline-block;
+      width: 5px;
+      height: 40px;
+      border-radius: 4px;
+      background: var(--cyan);
+      box-shadow: 0 0 16px var(--cyan-glow);
+      flex-shrink: 0;
+    }
+
+    .slide-subtitle {
+      font-size: 20px;
+      color: var(--text-muted);
+      margin-top: -22px;
+      margin-bottom: 24px;
+      padding-left: 21px;
+    }
+
+    /* Shared glass card with smooth hover expand & cyan glow */
+    .cyber-card {
+      background: var(--bg-card);
+      border: 1px solid var(--cyan-border);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.35s ease,
+                  box-shadow 0.38s ease,
+                  background-color 0.35s ease;
+    }
+
+    .cyber-card:hover {
+      transform: translateY(-6px) scale(1.03) !important;
+      border-color: var(--cyan);
+      background: var(--bg-card-hover);
+      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.6), 0 0 28px rgba(0, 229, 255, 0.25);
+    }
+
+    .card-label {
+      font-family: 'Rubik', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 14px;
+    }
+
+    .card-text {
+      font-size: 20px;
+      color: #dbe8f0;
+      line-height: 1.5;
+    }
+
+    /* Photo frames (Slides 5 & 11) */
+    .photo-stage {
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 2px solid rgba(0, 229, 255, 0.45);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6), 0 0 24px rgba(0, 229, 255, 0.18);
+      position: relative;
+      background: #0a141f;
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.45s ease,
+                  border-color 0.45s ease;
+    }
+
+    .photo-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+    }
+
+    .photo-stage:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.72), 0 0 36px rgba(0, 229, 255, 0.34);
+    }
+
+    .photo-stage:hover img {
+      transform: scale(1.05);
+      filter: contrast(1.05) saturate(1.08);
+    }
+
+    /* Subtle cyber grid background for Slide 1 & Slide 14 */
+    .cyber-grid-bg {
+      position: absolute;
+      inset: -48px;
+      background-image:
+        linear-gradient(rgba(0, 229, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.06) 1px, transparent 1px);
+      background-size: 56px 56px;
+      animation: gridDrift 22s linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes gridDrift {
+      0%   { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(56px, 56px, 0); }
+    }
+
+    /* =========================================================================
+       4. 14 UNIQUE SMOOTH ANIMATIONS (FOR BOTH BUILT-IN SLIDES & PDF CANVASES)
+       ========================================================================= */
+
+    /* Slide 1: Cyber title levitation + halo breath */
+    .anim-e1 {
+      animation: titleLevitate 6.2s ease-in-out infinite;
+    }
+    @keyframes titleLevitate {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50%      { transform: translateY(-9px) scale(1.018); }
+    }
+
+    /* Slide 2: Alternating glass card float */
+    .anim-e2-a { animation: cardFloatA 5.8s ease-in-out infinite; }
+    .anim-e2-b { animation: cardFloatB 5.8s ease-in-out infinite; }
+    @keyframes cardFloatA {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-8px); }
+    }
+    @keyframes cardFloatB {
+      0%, 100% { transform: translateY(-8px); }
+      50%      { transform: translateY(0px); }
+    }
+
+    /* Slide 3: Horizontal timeline flow + glowing cyan dots */
+    .timeline-line-glow {
+      position: relative;
+      overflow: hidden;
+    }
+    .timeline-line-glow::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -30%;
+      width: 30%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, #ffffff, var(--cyan), transparent);
+      animation: timelinePulseFlow 4.2s linear infinite;
+    }
+    @keyframes timelinePulseFlow {
+      0%   { left: -30%; }
+      100% { left: 105%; }
+    }
+    .anim-e3-dot {
+      animation: dotAura 3.4s ease-in-out infinite;
+    }
+    @keyframes dotAura {
+      0%, 100% { box-shadow: 0 0 12px rgba(0, 229, 255, 0.65); transform: scale(1); }
+      50%      { box-shadow: 0 0 26px rgba(0, 229, 255, 1); transform: scale(1.16); }
+    }
+
+    /* Slide 4: 2x2 industry grid 3D sway */
+    .anim-e4 {
+      animation: sway3DSoft 6.4s ease-in-out infinite;
+    }
+    @keyframes sway3DSoft {
+      0%, 100% { transform: perspective(950px) rotateY(-1.8deg) translateY(0px); }
+      50%      { transform: perspective(950px) rotateY(1.8deg) translateY(-6px); }
+    }
+
+    /* Slide 5: Pro gaming arena photo 3D float */
+    .anim-e5 {
+      animation: arenaPhotoFloat 6s ease-in-out infinite;
+    }
+    @keyframes arenaPhotoFloat {
+      0%, 100% { transform: perspective(950px) translateY(0px) rotateY(-2.5deg) rotateX(1deg); }
+      50%      { transform: perspective(950px) translateY(-9px) rotateY(2.5deg) rotateX(-1deg); }
+    }
+
+    /* Slide 6: Animated SVG bar chart rise on slide entry */
+    .chart-bar-anim {
+      transform: scaleY(0);
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+    }
+    .slide.active .chart-bar-anim {
+      transform: scaleY(1);
+    }
+    .chart-bar-anim:hover {
+      filter: brightness(1.22) drop-shadow(0 0 10px rgba(0, 234, 255, 0.75));
+    }
+
+    /* Slide 7: Donut chart smooth orbital tilt & glow */
+    .anim-e7 {
+      animation: donutGentleRock 7s ease-in-out infinite;
+      transform-origin: center;
+    }
+    @keyframes donutGentleRock {
+      0%, 100% { transform: scale(1) rotate(-1.5deg); filter: drop-shadow(0 0 14px rgba(0, 234, 255, 0.18)); }
+      50%      { transform: scale(1.03) rotate(1.5deg); filter: drop-shadow(0 0 24px rgba(0, 234, 255, 0.34)); }
+    }
+
+    /* Slide 8: Line chart progressive draw + glowing data nodes */
+    .line-draw-path {
+      stroke-dasharray: 1200;
+      stroke-dashoffset: 1200;
+      transition: stroke-dashoffset 1.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .slide.active .line-draw-path {
+      stroke-dashoffset: 0;
+    }
+    .line-node-dot {
+      animation: nodeGlowPulse 3.2s ease-in-out infinite;
+    }
+    @keyframes nodeGlowPulse {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(0, 234, 255, 0.7)); }
+      50%      { filter: drop-shadow(0 0 13px rgba(0, 234, 255, 1)); }
+    }
+
+    /* Slide 9: 4 society cards staggered wave levitation */
+    .anim-e9-1 { animation: waveFloat 5.6s 0s ease-in-out infinite; }
+    .anim-e9-2 { animation: waveFloat 5.6s 0.45s ease-in-out infinite; }
+    .anim-e9-3 { animation: waveFloat 5.6s 0.9s ease-in-out infinite; }
+    .anim-e9-4 { animation: waveFloat 5.6s 1.35s ease-in-out infinite; }
+    @keyframes waveFloat {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-7px); }
+    }
+
+    /* Slide 10: Athlete metrics heartbeat glow */
+    .anim-e10 {
+      animation: metricHeartbeat 4.2s ease-in-out infinite;
+    }
+    @keyframes metricHeartbeat {
+      0%, 100% { transform: scale(1); text-shadow: 0 0 18px rgba(0, 229, 255, 0.32); }
+      50%      { transform: scale(1.045); text-shadow: 0 0 34px rgba(0, 229, 255, 0.72); }
+    }
+
+    /* Slide 11: VR photo isometric 3D parallax sway */
+    .anim-e11 {
+      animation: vrParallaxSway 6.6s ease-in-out infinite;
+    }
+    @keyframes vrParallaxSway {
+      0%, 100% { transform: perspective(950px) rotateX(2deg) rotateY(-3deg) translateY(0px); }
+      50%      { transform: perspective(950px) rotateX(-2deg) rotateY(3deg) translateY(-8px); }
+    }
+
+    /* Slide 12: Market figures breathing scale */
+    .anim-e12 {
+      animation: marketBreathe 5.2s ease-in-out infinite;
+    }
+    @keyframes marketBreathe {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50%      { transform: translateY(-6px) scale(1.025); }
+    }
+
+    /* Slide 13: Trend items subtle horizontal glide */
+    .anim-e13 {
+      animation: trendGlide 5.8s ease-in-out infinite;
+    }
+    @keyframes trendGlide {
+      0%, 100% { transform: translateX(0px); }
+      50%      { transform: translateX(7px); }
+    }
+
+    /* Slide 14: Finale glowing emblem & text float */
+    .anim-e14 {
+      animation: finaleAuraFloat 5.4s ease-in-out infinite;
+    }
+    @keyframes finaleAuraFloat {
+      0%, 100% { transform: translateY(0px) scale(1); text-shadow: 0 0 24px rgba(0, 229, 255, 0.4); }
+      50%      { transform: translateY(-10px) scale(1.03); text-shadow: 0 0 46px rgba(0, 229, 255, 0.85); }
+    }
+
+    /* 14 Unique Smooth Animations for Rendered PDF Slide Canvases */
+    .pdf-anim-1  { animation: pdfFloat3D     6.4s ease-in-out infinite; }
+    .pdf-anim-2  { animation: pdfBreathZoom  5.8s ease-in-out infinite; }
+    .pdf-anim-3  { animation: pdfSwayH       6.2s ease-in-out infinite; }
+    .pdf-anim-4  { animation: pdfTiltIso     6.6s ease-in-out infinite; }
+    .pdf-anim-5  { animation: pdfBorderPulse 5.2s ease-in-out infinite; }
+    .pdf-anim-6  { animation: pdfLiftSoft    5.6s ease-in-out infinite; }
+    .pdf-anim-7  { animation: pdfOrbitalRock 6.8s ease-in-out infinite; }
+    .pdf-anim-8  { animation: pdfParallaxPan 6.4s ease-in-out infinite; }
+    .pdf-anim-9  { animation: pdfWaveFloat   5.9s ease-in-out infinite; }
+    .pdf-anim-10 { animation: pdfGlowBeat    4.8s ease-in-out infinite; }
+    .pdf-anim-11 { animation: pdfTilt3DAlt   6.5s ease-in-out infinite; }
+    .pdf-anim-12 { animation: pdfScaleBreathe 5.4s ease-in-out infinite; }
+    .pdf-anim-13 { animation: pdfDriftDiag   6.2s ease-in-out infinite; }
+    .pdf-anim-14 { animation: pdfFinaleGlow  5.6s ease-in-out infinite; }
+
+    @keyframes pdfFloat3D {
+      0%, 100% { transform: translateY(0px) rotateY(-1.4deg) rotateX(0.8deg); }
+      50%      { transform: translateY(-7px) rotateY(1.4deg) rotateX(-0.8deg); }
+    }
+    @keyframes pdfBreathZoom {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.016); }
+    }
+    @keyframes pdfSwayH {
+      0%, 100% { transform: translateX(-4px) rotateY(-1deg); }
+      50%      { transform: translateX(4px) rotateY(1deg); }
+    }
+    @keyframes pdfTiltIso {
+      0%, 100% { transform: rotateX(1.2deg) rotateY(-1.2deg); }
+      50%      { transform: rotateX(-1.2deg) rotateY(1.2deg); }
+    }
+    @keyframes pdfBorderPulse {
+      0%, 100% { border-color: rgba(0, 229, 255, 0.25); box-shadow: 0 18px 46px rgba(0,0,0,0.65), 0 0 18px rgba(0,229,255,0.14); }
+      50%      { border-color: rgba(0, 229, 255, 0.65); box-shadow: 0 22px 52px rgba(0,0,0,0.7), 0 0 34px rgba(0,229,255,0.34); }
+    }
+    @keyframes pdfLiftSoft {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-8px); }
+    }
+    @keyframes pdfOrbitalRock {
+      0%, 100% { transform: rotateZ(-0.45deg) scale(1); }
+      50%      { transform: rotateZ(0.45deg) scale(1.012); }
+    }
+    @keyframes pdfParallaxPan {
+      0%, 100% { transform: translate3d(-4px, 2px, 0); }
+      50%      { transform: translate3d(4px, -4px, 0); }
+    }
+    @keyframes pdfWaveFloat {
+      0%, 100% { transform: translateY(0px) rotateY(1deg); }
+      50%      { transform: translateY(-6px) rotateY(-1deg); }
+    }
+    @keyframes pdfGlowBeat {
+      0%, 100% { transform: scale(1); box-shadow: 0 18px 44px rgba(0,0,0,0.65), 0 0 16px rgba(0,229,255,0.18); }
+      50%      { transform: scale(1.014); box-shadow: 0 24px 54px rgba(0,0,0,0.72), 0 0 36px rgba(0,229,255,0.38); }
+    }
+    @keyframes pdfTilt3DAlt {
+      0%, 100% { transform: rotateY(1.6deg) translateY(0px); }
+      50%      { transform: rotateY(-1.6deg) translateY(-6px); }
+    }
+    @keyframes pdfScaleBreathe {
+      0%, 100% { transform: scale(1) translateY(0px); }
+      50%      { transform: scale(1.015) translateY(-5px); }
+    }
+    @keyframes pdfDriftDiag {
+      0%, 100% { transform: translate3d(-3px, 3px, 0); }
+      50%      { transform: translate3d(3px, -5px, 0); }
+    }
+    @keyframes pdfFinaleGlow {
+      0%, 100% { transform: translateY(0px) scale(1); border-color: rgba(0, 229, 255, 0.3); }
+      50%      { transform: translateY(-7px) scale(1.016); border-color: rgba(0, 229, 255, 0.75); }
+    }
+
+    /* =========================================================================
+       5. PROGRESS BAR & COMPACT BOTTOM-RIGHT CONTROLS
+       ========================================================================= */
+    .autoplay-track {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3.5px;
+      background: rgba(148, 163, 184, 0.18);
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    .autoplay-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0088a8, #00e5ff, #80f4ff);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.75);
+      transition: width 0.1s linear;
+    }
+
+    .deck-hud {
+      position: fixed;
+      bottom: 14px;
+      right: 16px;
+      z-index: 55;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(8, 15, 23, 0.86);
+      border: 1px solid rgba(0, 229, 255, 0.32);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      opacity: 0.78;
+      transition: opacity 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .deck-hud:hover {
+      opacity: 1;
+      transform: scale(1.03);
+      border-color: var(--cyan);
+    }
+
+    .hud-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      background: rgba(14, 28, 40, 0.92);
+      color: var(--text-main);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      background: var(--cyan);
+      color: #060b10;
+      border-color: #ffffff;
+      transform: scale(1.08);
+    }
+
+    .hud-btn.pause-btn {
+      font-size: 11px;
+      color: var(--cyan);
+    }
+
+    .hud-btn.pause-btn:hover {
+      color: #060b10;
+    }
+
+    .hud-counter {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      min-width: 52px;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="viewport-stage" id="viewportStage">
+    <div class="deck-scaler" id="deckScaler">
+
+      <!-- ===================================================================
+           СЛАЙД 1: ТИТУЛЬНЫЙ — КИБЕРСПОРТ: НОВАЯ ЭРА СПОРТА
+           =================================================================== -->
+      <section class="slide active" data-slide="1">
+        <div class="html-layer" style="justify-content:center;align-items:center;text-align:center;">
+          <div class="cyber-grid-bg"></div>
+          <div class="anim-e1" style="position:relative;z-index:2;max-width:980px;">
+            <div style="width:92px;height:4px;border-radius:4px;background:var(--cyan);box-shadow:0 0 18px var(--cyan-glow);margin:0 auto 28px;"></div>
+            <h1 style="font-family:'Rubik',sans-serif;font-size:74px;font-weight:800;line-height:1.1;letter-spacing:0.02em;background:linear-gradient(135deg,#ffffff 35%,#00e5ff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 0 42px rgba(0,229,255,0.22);margin-bottom:26px;">
+              КИБЕРСПОРТ:<br />НОВАЯ ЭРА СПОРТА
+            </h1>
+            <p style="font-size:24px;color:var(--text-muted);line-height:1.45;max-width:780px;margin:0 auto;">
+              Феномен современной цифровой культуры и социокультурный прорыв
+            </p>
+          </div>
+        </div>
+        <div class="pdf-layer"><div class="pdf-frame pdf-anim-1"></div></div>
+      </section>
+
+      <!-- ===================================================================
+           СЛАЙД 2: ЦЕЛИ И ОБЪЕКТ ИССЛЕДОВАНИЯ
+           =================================================================== -->
+      <section class="slide" data-slide="2">
+        <div class="html-layer">
+          <h2 class="slide-heading">Цели и объект исследования</h2>
+          <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:42px;align-items:center;">
+            <article class="cyber-card anim-e2-a" style="height:360px;display:flex;flex-direction:column;justify-content:center;">
+              <div style="width:46px;height:4px;background:var(--cyan);border-radius:4px;margin-bottom:22px;box-shadow:0 0 12px var(--cyan-glow);"></div>
+              <h3 class="card-label" style="font-size:32px;margin-bottom:18px;">Цель</h3>
+              <p class="card-text" style="font-size:23px;line-height:1.55;">
+                Сформировать целостное представление о киберспорте как современном социокультурном и спортивном феномене.
+              </p>
+            </article>
+            <article class="cyber-card anim-e2-b" style="height:360px;display:flex;flex-direction:column;justify-content:center;">
+              <div style="width:46px;height:4px;background:var(--cyan);border-radius:4px;margin-bottom:22px;box-shadow:0 0 12px var(--cyan-glow);"></div>
+              <h3 class="card-label" style="font-size:32px;margin-bottom:18px;">Объект</h3>
+              <p class="card-text" style="font-size:23px;line-height:1.55;">
+                Глобальная индустрия киберспорта: структура, особенности и влияние на современное общество.
+              </p>
+            </article>
+          </div>
+        </div>
+        <div class="pdf-layer"><div class="pdf-frame pdf-anim-2"></div></div>
+      </section>
+
+      <!-- ===================================================================
+           СЛАЙД 3: ИСТОРИЯ И ЭВОЛЮЦИЯ
+           =================================================================== -->
+      <section class="slide" data-slide="3">
+        <div class="html-layer">
+          <h2 class="slide-heading">История и эволюция</h2>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;position:relative;">
+            <!-- Горизонтальная линия таймлайна -->
+            <div class="timeline-line-glow" style="position:absolute;left:50px;right:50px;top:48%;height:4px;background:rgba(0,229,255,0.28);border-radius:4px;z-index:1;"></div>
+
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:24px;position:relative;z-index:2;">
+              <div style="display:flex;flex-direction:column;align-items:center;text-align:center;">
+                <div style="font-family:'Rubik',sans-serif;font-size:40px;font-weight:800;color:var(--cyan);margin-bottom:22px;text-shadow:0 0 18px rgba(0,229,255,0.35);">1972</div>
+                <div class="anim-e3-dot" style="width:22px;height:22px;border-radius:50%;background:var(--cyan);border:4px solid #060b10;margin-bottom:26px;"></div>
+                <div class="cyber-card" style="padding:22px 20px;width:100%;min-height:152px;display:flex;align-items:center;justify-content:center;">
+                  <p style="font-size:18px;color:#dbe8f0;line-height:1.45;">Stanford University: первый турнир по Spacewar</p>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;align-items:center;text-align:center;">
+                <div style="font-family:'Rubik',sans-serif;font-size:40px;font-weight:800;color:var(--cyan);margin-bottom:22px;text-shadow:0 0 18px rgba(0,229,255,0.35);">1980</div>
+                <div class="anim-e3-dot" style="width:22px;height:22px;border-radius:50%;background:var(--cyan);border:4px solid #060b10;margin-bottom:26px;animation-delay:0.45s;"></div>
+                <div class="cyber-card" style="padding:22px 20px;width:100%;min-height:152px;display:flex;align-items:center;justify-content:center;">
+                  <p style="font-size:18px;color:#dbe8f0;line-height:1.45;">Atari: 10 000 участников</p>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;align-items:center;text-align:center;">
+                <div style="font-family:'Rubik',sans-serif;font-size:40px;font-weight:800;color:var(--cyan);margin-bottom:22px;text-shadow:0 0 18px rgba(0,229,255,0.35);">1997</div>
+                <div class="anim-e3-dot" style="width:22px;height:22px;border-radius:50%;background:var(--cyan);border:4px solid #060b10;margin-bottom:26px;animation-delay:0.9s;"></div>
+                <div class="cyber-card" style="padding:22px 20px;width:100%;min-height:152px;display:flex;align-items:center;justify-content:center;">
+                  <p style="font-size:18px;color:#dbe8f0;line-height:1.45;">Создание первой про-лиги CPL</p>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;align-items:center;text-align:center;">
+                <div style="font-family:'Rubik',sans-serif;font-size:40px;font-weight:800;color:var(--cyan);margin-bottom:22px;text-shadow:0 0 18px rgba(0,229,255,0.35);">2011</div>
+                <div class="anim-e3-dot" style="width:22px;height:22px;border-radius:50%;background:var(--cyan);border:4px solid #060b10;margin-bottom:26px;animation-delay:1.35s;"></div>
+                <div class="cyber-card" style="padding:22px 20px;width:100%;min-height:152px;display:flex;align-items:center;justify-content:center;">
+                  <p style="font-size:18px;color:#dbe8f0;line-height:1.45;">Эпоха Twitch и глобальных трансляций</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pdf-layer"><div class="pdf-frame pdf-anim-3"></div></div>
+      </section>
+
+      <!-- ===================================================================
+           СЛАЙД 4: СТРУКТУРА ИНДУСТРИИ
+           =================================================================== -->
+      <section class="slide" data-slide="4">
+        <div class="html-layer">
+          <h2 class="slide-heading">Структура индустрии</h2>
+          <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:28px;align-content:center;">
+            <article class="cyber-card anim-e4" style="display:flex;align-items:center;gap:24px;">
+              <div style="width:68px;height:68px;border-radius:16px;background:var(--cyan-soft);border:1px solid var(--cyan-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--cyan);font-family:monospace;font-size:26px;font-weight:800;">&lt;/&gt;</div>
+              <div>
+                <h3 class="card-label" style="margin-bottom:8px;">Издатели</h3>
+                <p class="card-text">Создатели игр и правил</p>
+              </div>
+            </article>
+
+            <article class="cyber-card anim-e4" style="display:flex;align-items:center;gap:24px;animation-delay:0.4s;">
+              <div style="width:68px;height:68px;border-radius:16px;background:var(--cyan-soft);border:1px solid var(--cyan-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+              </div>
+              <div>
+                <h3 class="card-label" style="margin-bottom:8px;">Турниры</h3>
+                <p class="card-text">Организаторы лиг и ивентов</p>
+              </div>
+            </article>
+
+            <article class="cyber-card anim-e4" style="display:flex;align-items:center;gap:24px;animation-delay:0.8s;">
+              <div style="width:68px;height:68px;border-radius:16px;background:var(--cyan-soft);border:1px solid var(--cyan-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <div>
+                <h3 class="card-label" style="margin-bottom:8px;">Клубы</h3>
+                <p class="card-text">Профессиональные команды</p>
+              </div>
+            </article>
+
+            <article class="cyber-card anim-e4" style="display:flex;align-items:center;gap:24px;animation-delay:1.2s;">
+              <div style="width:68px;height:68px;border-radius:16px;background:var(--cyan-soft);border:1px solid var(--cyan-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </div>
+              <div>
+                <h3 class="card-label" style="margin-bottom:8px;">Стриминг</h3>
+                <p class="card-text">Платформы дистрибуции контента</p>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="pdf-layer"><div class="pdf-frame pdf-anim-4"></div></div>
+      </section>
+
+      <!-- ===================================================================
+           СЛАЙД 5: КЛЮЧЕВЫЕ ЭЛЕМЕНТЫ
+           =================================================================== -->
+      <section class="slide" data-slide="5">
+        <div class="html-layer">
+          <h2 class="slide-heading">Ключевые элементы</h2>
+          <div style="flex:1;display:flex;flex-direction:row;gap:44px;align-items:center;overflow:hidden;">
+            <div class="photo-stage anim-e5" style="flex:0 0 54%;height:485px;">
+              <img
+                src="https://blog.ggcircuit.com/wp-content/uploads/2025/12/Players-With-Two-Headsets-min.jpg"
+                referrerpolicy="no-referrer"
+                alt="Профессиональные киберспортсмены на арене"
+                onerror="if(!this.dataset.fb1){this.dataset.fb1='1';this.src='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSk58aF4xBnNrksO5bI5gHVqOY_3y3Q2s5QeNC1hT6RNzVrZCHFICQIxmPH&s=10';}else{this.onerror=null;this.src='https://placehold.co/640x480/0a1622/00e5ff?text=Esports+Players';}"
+              />
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:26px;">
+              <article class="cyber-card" style="padding:28px;">
+                <h3 class="card-label" style="font-size:24px;margin-bottom:10px;">Профессиональный статус</h3>
+                <p class="card-text" style="font-size:19px;">
+                  Игроки тренируются до 12 часов в день, используя научные подходы к физиологии и тактике.
+                </p>
+              </article>
+              <article class="cyber-card" style="padding:28px;">
+                <h3 class="card-label" style="font-size:24px;margin-bottom:10px;">Жанры</h3>
+                <p class="card-text" style="font-size:19px;">
+                  MOBA (Dota 2), Шутеры (CS2), Стратегии (StarCraft II), Спортивные симуляторы.
+                </p>
+              </article>
+            </div>
+          </div>
+        </div>
+        <div class="pdf-layer"><div class="pdf-frame pdf-anim-5"></div></div>
+      </section>
+
+      <!-- ===================================================================
+           СЛАЙД 6: ТЕСТ НА ЗНАНИЕ КИБЕРСПОРТА (SVG BAR CHART 1-В-1)
+           =================================================================== -->
+      <section class="slide" data-slide="6">
+        <div class="html-layer">
+          <h2 class="slide-heading">Тест на знание киберспорта</h2>
+          <p class="slide-subtitle">Распределение баллов</p>
+          <div style="flex:1;display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 1120 460" style="width:100%;height:100%;max-height:460px;overflow:visible;" role="img" aria-label="Гистограмма распределения баллов теста на знание киберспорта">
+              <!-- Горизонтальные линии сетки (0, 5, 10, 15, 20) -->
+              <line x1="100" y1="35"  x2="1070" y2="35"  stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+              <line x1="100" y1="120" x2="1070" y2="120" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+              <line x1="100" y1="205" x2="1070" y2="205" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+              <line x1="100" y1="290" x2="1070" y2="290" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+              <line x1="100" y1="375" x2="1070" y2="375" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
+
+              <!-- Подписи оси Y -->
+              <text x="84" y="40"  fill="#9eb3c2" font-size="16" font-weight="600" text-anchor="end">20</text>
+              <text x="84" y="125" fill="#9eb3c2" font-size="16" font-weight="600" text-anchor="end">15</text>
+              <text x="84" y="210" fill="#9eb3c2" font-size="16" font-weight="600" text-anchor="end">10</text>
+              <text x="84" y="295" fill="#9eb3c2" font-size="16" font-weight="600" text-anchor="end">5</text>
+              <text x="84" y="380" fill="#9eb3c2" font-size="16" font-weight="600" text-anchor="end">0</text>
+
+              <!-- Название оси Y -->
+              <text x="28" y="205" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="middle" transform="rotate(-90 28 205)">Респондентов</text>
+
+              <!-- 11 столбцов (0..10), высота = value * 17px (max 20 = 340px) -->
+              <g transform="translate(110, 375)"><rect class="chart-bar-anim" x="0" y="-85"  width="68" height="85"  rx="3" fill="#00eaff" style="transition-delay:0.04s;" /></g>
+              <g transform="translate(198, 375)"><rect class="chart-bar-anim" x="0" y="-85"  width="68" height="85"  rx="3" fill="#00eaff" style="transition-delay:0.08s;" /></g>
+              <g transform="translate(286, 375)"><rect class="chart-bar-anim" x="0" y="-323" width="68" height="323" rx="3" fill="#00eaff" style="transition-delay:0.12s;" /></g>
+              <g transform="translate(374, 375)"><rect class="chart-bar-anim" x="0" y="-170" width="68" height="170" rx="3" fill="#00eaff" style="transition-delay:0.16s;" /></g>
+              <g transform="translate(462, 375)"><rect class="chart-bar-anim" x="0" y="-153" width="68" height="153" rx="3" fill="#00eaff" style="transition-delay:0.20s;" /></g>
+              <g transform="translate(550, 375)"><rect class="chart-bar-anim" x="0" y="-68"  width="68" height="68"  rx="3" fill="#00eaff" style="transition-delay:0.24s;" /></g>
+              <g transform="translate(638, 375)"><rect class="chart-bar-anim" x="0" y="-85"  width="68" height="85"  rx="3" fill="#00eaff" style="transition-delay:0.28s;" /></g>
+              <g transform="translate(726, 375)"><rect class="chart-bar-anim" x="0" y="-85"  width="68" height="85"  rx="3" fill="#00eaff" style="transition-delay:0.32s;" /></g>
+              <g transform="translate(814, 375)"><rect class="chart-bar-anim" x="0" y="-272" width="68" height="272" rx="3" fill="#00eaff" style="transition-delay:0.36s;" /></g>
+              <g transform="translate(902, 375)"><rect class="chart-bar-anim" x="0" y="-238" width="68" height="238" rx="3" fill="#00eaff" style="transition-delay:0.40s;" /></g>
+              <g transform="translate(990, 375)"><rect class="chart-bar-anim" x="0" y="-204" width="68" height="204" rx="3" fill="#00eaff" style="transition-delay:0.44s;" /></g>
+
+              <!-- Подписи оси X (0..10) -->
+              <text x="144"  y="404" fill="#dbe8f0" font-size="16" font-weight="700" text-anchor="middle">0</text>
+              <text x="232"  y="404" fill="#dbe8f0" font-size="16" font-weight="700" text-anchor="middle">1</text>
+              <text x="320"  y="404" fill="#dbe8f0" font-size="16" font-weight="700" text-anchor="middle">2</text>
+              <text x="408"  y="404" fill="#dbe8f0" font-size="16" font-weight="700" text-anchor="middle">3</text>
+              <text x="496"  y="404" fill="#dbe8f0" font-size="16" font-weight="700" text-anchor="middle">4</text>
+              <text x="584"  y="404" fill="#dbe8f0" font-size="16" font-weight="700" text-anchor="middle">5</text>
+              <text x="672"  y="404" fill="#dbe8f0" font-size="16" font-weight="700" text-anchor="middle">6</text>
+              <text x="760"  y="404" fill="#dbe8f0" font-size="16" font-weight="700" text-anchor="middle">7</text>
+              <text x="848"  y="404" fill="#dbe8f0" font-size="16" font-weight="700" text-anchor="middle">8</text>
+              <text x="936"  y="404" fill="#dbe8f0" font-size="16" font-weight="700" text-anchor="middle">9</text>
+              <text x="1024" y="404" fill="#dbe8f0" font-size="16" font-weight="700" text-anchor="middle">10</text>
+
+              <!-- Название оси X -->
+              <text x="585" y="446" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="middle">Получено очков</text>
+            </svg>
+          </div>
+        </div>
+        <div class="pdf-layer"><div class="pdf-frame pdf-anim-6"></div></div>
+      </section>
+
+      <!-- ===================================================================
+           СЛАЙД 7: ЭКОНОМИКА ИНДУСТРИИ (SVG DONUT CHART 1-В-1)
+           =================================================================== -->
+      <section class="slide" data-slide="7">
+        <div class="html-layer">
+          <h2 class="slide-heading">Экономика индустрии</h2>
+          <div style="flex:1;display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 1120 480" style="width:100%;height:100%;max-height:480px;overflow:visible;" role="img" aria-label="Структура доходов киберспортивной индустрии">
+              <!-- Выносные линии и подписи -->
+              <!-- Левая верхняя: Медиаправа (~18%) -->
+              <line x1="422" y1="145" x2="265" y2="112" stroke="#d9fbff" stroke-width="3" />
+              <circle cx="265" cy="112" r="8" fill="#d9fbff" />
+              <text x="242" y="108" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="end">Медиаправа</text>
+              <text x="242" y="138" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="end">(~18%)</text>
+
+              <!-- Левая нижняя: Спонсорство и реклама (~52%) -->
+              <line x1="395" y1="274" x2="265" y2="294" stroke="#00eaff" stroke-width="3.5" />
+              <circle cx="265" cy="294" r="8.5" fill="#00eaff" />
+              <text x="242" y="290" fill="#dbe8f0" font-size="22" font-weight="600" text-anchor="end">Спонсорство и</text>
+              <text x="242" y="320" fill="#dbe8f0" font-size="22" font-weight="600" text-anchor="end">реклама (~52%)</text>
+
+              <!-- Правая верхняя: Издательские взносы (~12%) -->
+              <line x1="654" y1="108" x2="846" y2="62" stroke="#1b2e3c" stroke-width="3" />
+              <circle cx="846" cy="62" r="8" fill="#1b2e3c" />
+              <text x="868" y="58" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="start">Издательские</text>
+              <text x="868" y="88" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="start">взносы (~12%)</text>
+
+              <!-- Правая средняя: Мерч и билеты (~10%) -->
+              <line x1="712" y1="184" x2="886" y2="178" stroke="#243d4e" stroke-width="3" />
+              <circle cx="886" cy="178" r="8" fill="#243d4e" />
+              <text x="908" y="174" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="start">Мерч и</text>
+              <text x="908" y="204" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="start">билеты (~10%)</text>
+
+              <!-- Правая нижняя: Цифровой контент (~8%) -->
+              <line x1="716" y1="268" x2="846" y2="292" stroke="#0a8ea0" stroke-width="3" />
+              <circle cx="846" cy="292" r="8" fill="#0a8ea0" />
+              <text x="868" y="288" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="start">Цифровой</text>
+              <text x="868" y="318" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="start">контент (~8%)</text>
+
+              <!-- Пончиковая диаграмма: центр (560, 240), r=140, C=879.65 -->
+              <g class="anim-e7" style="transform-origin:560px 240px;">
+                <!-- 12% Издательские взносы: 105.56 -->
+                <circle cx="560" cy="240" r="140" fill="none" stroke="#1b2e3c" stroke-width="64"
+                        stroke-dasharray="105.56 879.65" stroke-dashoffset="0"
+                        transform="rotate(-90 560 240)" />
+                <!-- 10% Мерч и билеты: 87.96 -->
+                <circle cx="560" cy="240" r="140" fill="none" stroke="#243d4e" stroke-width="64"
+                        stroke-dasharray="87.96 879.65" stroke-dashoffset="-105.56"
+                        transform="rotate(-90 560 240)" />
+                <!-- 8% Цифровой контент: 70.37 -->
+                <circle cx="560" cy="240" r="140" fill="none" stroke="#0a8ea0" stroke-width="64"
+                        stroke-dasharray="70.37 879.65" stroke-dashoffset="-193.52"
+                        transform="rotate(-90 560 240)" />
+                <!-- 52% Спонсорство и реклама: 457.42 -->
+                <circle cx="560" cy="240" r="140" fill="none" stroke="#00eaff" stroke-width="64"
+                        stroke-dasharray="457.42 879.65" stroke-dashoffset="-263.89"
+                        transform="rotate(-90 560 240)" />
+                <!-- 18% Медиаправа: 158.34 -->
+                <circle cx="560" cy="240" r="140" fill="none" stroke="#d9fbff" stroke-width="64"
+                        stroke-dasharray="158.34 879.65" stroke-dashoffset="-721.31"
+                        transform="rotate(-90 560 240)" />
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="pdf-layer"><div class="pdf-frame pdf-anim-7"></div></div>
+      </section>
+
+      <!-- ===================================================================
+           СЛАЙД 8: МЕДИА И АУДИТОРИЯ (SVG LINE CHART 1-В-1)
+           =================================================================== -->
+      <section class="slide" data-slide="8">
+        <div class="html-layer">
+          <h2 class="slide-heading">Медиа и аудитория</h2>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+            <svg viewBox="0 0 1120 420" style="width:100%;height:420px;overflow:visible;" role="img" aria-label="Рост мировой аудитории киберспорта с 2020 по 2026 год">
+              <!-- Оси -->
+              <line x1="95" y1="45"  x2="95"   y2="355" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
+              <line x1="95" y1="355" x2="1055" y2="355" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
+
+              <!-- Деления оси Y (400..700) -->
+              <text x="80" y="51"  fill="#9eb3c2" font-size="17" text-anchor="end">700</text>
+              <text x="80" y="102" fill="#9eb3c2" font-size="17" text-anchor="end">650</text>
+              <text x="80" y="154" fill="#9eb3c2" font-size="17" text-anchor="end">600</text>
+              <text x="80" y="206" fill="#9eb3c2" font-size="17" text-anchor="end">550</text>
+              <text x="80" y="257" fill="#9eb3c2" font-size="17" text-anchor="end">500</text>
+              <text x="80" y="309" fill="#9eb3c2" font-size="17" text-anchor="end">450</text>
+              <text x="80" y="361" fill="#9eb3c2" font-size="17" text-anchor="end">400</text>
+
+              <!-- Градиентная подсветка под графиком -->
+              <defs>
+                <linearGradient id="audAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#00eaff" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="#00eaff" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <path d="M 125 317.8 L 275 262.0 L 425 218.6 L 575 175.2 L 725 137.0 L 875 106.0 L 1025 45.0 L 1025 355 L 125 355 Z" fill="url(#audAreaGrad)" />
+
+              <!-- Ломаная линия роста -->
+              <path
+                class="line-draw-path"
+                d="M 125 317.8 L 275 262.0 L 425 218.6 L 575 175.2 L 725 137.0 L 875 106.0 L 1025 45.0"
+                fill="none"
+                stroke="#00eaff"
+                stroke-width="3.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+
+              <!-- Точки и значения -->
+              <g class="line-node-dot">
+                <circle cx="125"  cy="317.8" r="6.5" fill="#00eaff" />
+                <text x="125"  y="299" fill="#dbe8f0" font-size="17" font-weight="700" text-anchor="middle">436</text>
+
+                <circle cx="275"  cy="262.0" r="6.5" fill="#00eaff" />
+                <text x="275"  y="243" fill="#dbe8f0" font-size="17" font-weight="700" text-anchor="middle">490</text>
+
+                <circle cx="425"  cy="218.6" r="6.5" fill="#00eaff" />
+                <text x="425"  y="200" fill="#dbe8f0" font-size="17" font-weight="700" text-anchor="middle">532</text>
+
+                <circle cx="575"  cy="175.2" r="6.5" fill="#00eaff" />
+                <text x="575"  y="156" fill="#dbe8f0" font-size="17" font-weight="700" text-anchor="middle">574</text>
+
+                <circle cx="725"  cy="137.0" r="6.5" fill="#00eaff" />
+                <text x="725"  y="118" fill="#dbe8f0" font-size="17" font-weight="700" text-anchor="middle">611</text>
+
+                <circle cx="875"  cy="106.0" r="6.5" fill="#00eaff" />
+                <text x="875"  y="87"  fill="#dbe8f0" font-size="17" font-weight="700" text-anchor="middle">641</text>
+
+                <circle cx="1025" cy="45.0"  r="7.5" fill="#00eaff" />
+                <text x="1025" y="26"  fill="#00eaff" font-size="19" font-weight="800" text-anchor="middle">700</text>
+              </g>
+
+              <!-- Годы (ось X) -->
+              <text x="125"  y="390" fill="#9eb3c2" font-size="18" text-anchor="middle">2020</text>
+              <text x="275"  y="390" fill="#9eb3c2" font-size="18" text-anchor="middle">2021</text>
+              <text x="425"  y="390" fill="#9eb3c2" font-size="18" text-anchor="middle">2022</text>
+              <text x="575"  y="390" fill="#9eb3c2" font-size="18" text-anchor="middle">2023</text>
+              <text x="725"  y="390" fill="#9eb3c2" font-size="18" text-anchor="middle">2024</text>
+              <text x="875"  y="390" fill="#9eb3c2" font-size="18" text-anchor="middle">2025</text>
+              <text x="1025" y="390" fill="#9eb3c2" font-size="18" text-anchor="middle">2026</text>
+            </svg>
+
+            <div style="text-align:center;padding:12px 24px;border-radius:12px;background:rgba(0,229,255,0.08);border:1px solid var(--cyan-border);">
+              <p style="font-size:20px;color:#dbe8f0;font-weight:500;">
+                По прогнозам к 2030 году аудитория киберспорта превысит <span style="color:var(--cyan);font-weight:700;">900 млн человек</span>
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="pdf-layer"><div class="pdf-frame pdf-anim-8"></div></div>
+      </section>
+
+      <!-- ===================================================================
+           СЛАЙД 9: ВЛИЯНИЕ НА ОБЩЕСТВО
+           =================================================================== -->
+      <section class="slide" data-slide="9">
+        <div class="html-layer">
+          <h2 class="slide-heading">Влияние на общество</h2>
+          <div style="flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:24px;align-items:center;">
+            <article class="cyber-card anim-e9-1" style="height:330px;display:flex;flex-direction:column;justify-content:center;">
+              <div style="width:36px;height:4px;background:var(--cyan);border-radius:4px;margin-bottom:20px;"></div>
+              <h3 class="card-label" style="font-size:25px;">Карьера</h3>
+              <p class="card-text" style="font-size:19px;">Новые профессии: аналитики, менеджеры.</p>
+            </article>
+            <article class="cyber-card anim-e9-2" style="height:330px;display:flex;flex-direction:column;justify-content:center;">
+              <div style="width:36px;height:4px;background:var(--cyan);border-radius:4px;margin-bottom:20px;"></div>
+              <h3 class="card-label" style="font-size:25px;">Образование</h3>
+              <p class="card-text" style="font-size:19px;">Университетские стипендии и программы.</p>
+            </article>
+            <article class="cyber-card anim-e9-3" style="height:330px;display:flex;flex-direction:column;justify-content:center;">
+              <div style="width:36px;height:4px;background:var(--cyan);border-radius:4px;margin-bottom:20px;"></div>
+              <h3 class="card-label" style="font-size:25px;">Инклюзия</h3>
+              <p class="card-text" style="font-size:19px;">Стирание физических границ и барьеров.</p>
+            </article>
+            <article class="cyber-card anim-e9-4" style="height:330px;display:flex;flex-direction:column;justify-content:center;">
+              <div style="width:36px;height:4px;background:var(--cyan);border-radius:4px;margin-bottom:20px;"></div>
+              <h3 class="card-label" style="font-size:25px;">Дискуссии</h3>
+              <p class="card-text" style="font-size:19px;">Вопросы здоровья и режима дня.</p>
+            </article>
+          </div>
+        </div>
+        <div class="pdf-layer"><div class="pdf-frame pdf-anim-9"></div></div>
+      </section>
+
+      <!-- ===================================================================
+           СЛАЙД 10: АНАЛИЗ НАГРУЗОК АТЛЕТОВ
+           =================================================================== -->
+      <section class="slide" data-slide="10">
+        <div class="html-layer">
+          <h2 class="slide-heading">Анализ нагрузок атлетов</h2>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding-top:18px;">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:30px;">
+              <article class="cyber-card" style="text-align:center;padding:44px 24px;">
+                <div class="anim-e10" style="font-family:'Rubik',sans-serif;font-size:74px;font-weight:800;color:var(--cyan);line-height:1.05;margin-bottom:18px;">~150</div>
+                <p style="font-size:20px;color:#dbe8f0;font-weight:500;">Когнитивная реакция (мс)</p>
+              </article>
+
+              <article class="cyber-card" style="text-align:center;padding:44px 24px;">
+                <div class="anim-e10" style="font-family:'Rubik',sans-serif;font-size:74px;font-weight:800;color:var(--cyan);line-height:1.05;margin-bottom:18px;animation-delay:0.5s;">160–180</div>
+                <p style="font-size:20px;color:#dbe8f0;font-weight:500;">Пульс в матче (уд/мин)</p>
+              </article>
+
+              <article class="cyber-card" style="text-align:center;padding:44px 24px;">
+                <div class="anim-e10" style="font-family:'Rubik',sans-serif;font-size:74px;font-weight:800;color:var(--cyan);line-height:1.05;margin-bottom:18px;animation-delay:1s;">400+</div>
+                <p style="font-size:20px;color:#dbe8f0;font-weight:500;">Действий в минуту (APM)</p>
+              </article>
+            </div>
+
+            <div style="text-align:center;padding:18px 28px;border-radius:14px;background:rgba(0,229,255,0.08);border:1px solid var(--cyan-border);">
+              <p style="font-size:22px;color:#dbe8f0;font-weight:500;">
+                Уровни стресса и концентрации сопоставимы с пилотами Формулы-1
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="pdf-layer"><div class="pdf-frame pdf-anim-10"></div></div>
+      </section>
+
+      <!-- ===================================================================
+           СЛАЙД 11: ТЕХНОЛОГИИ
+           =================================================================== -->
+      <section class="slide" data-slide="11">
+        <div class="html-layer">
+          <h2 class="slide-heading">Технологии</h2>
+          <div style="flex:1;display:flex;flex-direction:row;gap:48px;align-items:center;overflow:hidden;">
+            <div class="photo-stage anim-e11" style="flex:0 0 42%;height:500px;">
+              <img
+                src="https://img.magnific.com/free-photo/high-tech-futuristic-gaming-virtual-reality-headset_23-2151133173.jpg?semt=ais_hybrid&w=740&q=80"
+                referrerpolicy="no-referrer"
+                alt="Атлет в VR-шлеме — технологии будущего киберспорта"
+                onerror="if(!this.dataset.fb1){this.dataset.fb1='1';this.src='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQsAxq3Rru6uJjBcXmYIngy2nNpIzsRo7zmSDjQnm8Zof6a6WFyG4JABEo&s=10';}else{this.onerror=null;this.src='https://placehold.co/540x600/0a1622/00e5ff?text=VR+%26+AI+Esports';}"
+              />
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:24px;">
+              <h3 style="font-family:'Rubik',sans-serif;font-size:36px;font-weight:800;color:var(--cyan);margin-bottom:4px;">
+                Будущее уже здесь
+              </h3>
+              <article class="cyber-card" style="padding:26px 28px;">
+                <p class="card-text" style="font-size:21px;">
+                  Использование ИИ для анализа стратегий и предиктивной аналитики матчей
+                </p>
+              </article>
+              <article class="cyber-card" style="padding:26px 28px;">
+                <p class="card-text" style="font-size:21px;">
+                  Развитие VR и AR для создания иммерсивного зрительского опыта в реальном времени
+                </p>
+              </article>
+            </div>
+          </div>
+        </div>
+        <div class="pdf-layer"><div class="pdf-frame pdf-anim-11"></div></div>
+      </section>
+
+      <!-- ===================================================================
+           СЛАЙД 12: РЫНОК В ЦИФРАХ (2026)
+           =================================================================== -->
+      <section class="slide" data-slide="12">
+        <div class="html-layer">
+          <h2 class="slide-heading">Рынок в цифрах (2026)</h2>
+          <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:28px;">
+            <article class="cyber-card anim-e12" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+              <div style="font-family:'Rubik',sans-serif;font-size:78px;font-weight:800;color:var(--cyan-bright);line-height:1;text-shadow:0 0 24px rgba(0,234,255,0.4);margin-bottom:10px;">$2.1</div>
+              <p class="card-text" style="font-size:22px;">Млрд — объем рынка</p>
+            </article>
+
+            <article class="cyber-card anim-e12" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;animation-delay:0.35s;">
+              <div style="font-family:'Rubik',sans-serif;font-size:78px;font-weight:800;color:var(--cyan-bright);line-height:1;text-shadow:0 0 24px rgba(0,234,255,0.4);margin-bottom:10px;">$40</div>
+              <p class="card-text" style="font-size:22px;">Млн — макс. призовой фонд</p>
+            </article>
+
+            <article class="cyber-card anim-e12" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;animation-delay:0.7s;">
+              <div style="font-family:'Rubik',sans-serif;font-size:78px;font-weight:800;color:var(--cyan-bright);line-height:1;text-shadow:0 0 24px rgba(0,234,255,0.4);margin-bottom:10px;">23%</div>
+              <p class="card-text" style="font-size:22px;">Темп годового роста</p>
+            </article>
+
+            <article class="cyber-card anim-e12" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;animation-delay:1.05s;">
+              <div style="font-family:'Rubik',sans-serif;font-size:78px;font-weight:800;color:var(--cyan-bright);line-height:1;text-shadow:0 0 24px rgba(0,234,255,0.4);margin-bottom:10px;">1.2</div>
+              <p class="card-text" style="font-size:22px;">Млрд — число фанатов</p>
+            </article>
+          </div>
+        </div>
+        <div class="pdf-layer"><div class="pdf-frame pdf-anim-12"></div></div>
+      </section>
+
+      <!-- ===================================================================
+           СЛАЙД 13: ТРЕНДЫ И БУДУЩЕЕ
+           =================================================================== -->
+      <section class="slide" data-slide="13">
+        <div class="html-layer">
+          <h2 class="slide-heading">Тренды и будущее</h2>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;">
+            <article class="cyber-card anim-e13" style="padding:26px 32px;display:flex;align-items:center;gap:22px;">
+              <span style="width:14px;height:14px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan-glow);flex-shrink:0;"></span>
+              <p class="card-text" style="font-size:23px;">Deep Learning для персональных тренировок атлетов</p>
+            </article>
+
+            <article class="cyber-card anim-e13" style="padding:26px 32px;display:flex;align-items:center;gap:22px;animation-delay:0.35s;">
+              <span style="width:14px;height:14px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan-glow);flex-shrink:0;"></span>
+              <p class="card-text" style="font-size:23px;">Признание киберспорта на уровне Олимпийских игр</p>
+            </article>
+
+            <article class="cyber-card anim-e13" style="padding:26px 32px;display:flex;align-items:center;gap:22px;animation-delay:0.7s;">
+              <span style="width:14px;height:14px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan-glow);flex-shrink:0;"></span>
+              <p class="card-text" style="font-size:23px;">Доминирование мобильного киберспорта в Азии</p>
+            </article>
+
+            <article class="cyber-card anim-e13" style="padding:26px 32px;display:flex;align-items:center;gap:22px;animation-delay:1.05s;">
+              <span style="width:14px;height:14px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan-glow);flex-shrink:0;"></span>
+              <p class="card-text" style="font-size:23px;">Полная институционализация и стандартизация правил</p>
+            </article>
+          </div>
+        </div>
+        <div class="pdf-layer"><div class="pdf-frame pdf-anim-13"></div></div>
+      </section>
+
+      <!-- ===================================================================
+           СЛАЙД 14: ФИНАЛЬНЫЙ — СПАСИБО ЗА ВНИМАНИЕ!
+           =================================================================== -->
+      <section class="slide" data-slide="14">
+        <div class="html-layer" style="justify-content:center;align-items:center;text-align:center;">
+          <div class="cyber-grid-bg"></div>
+          <div style="position:relative;z-index:2;max-width:960px;">
+            <p style="font-size:28px;color:#dbe8f0;line-height:1.45;margin-bottom:34px;font-weight:500;">
+              Киберспорт — это спорт будущего,<br />доступный каждому уже сегодня.
+            </p>
+            <h2 class="anim-e14" style="font-family:'Rubik',sans-serif;font-size:66px;font-weight:800;color:var(--cyan);letter-spacing:0.03em;line-height:1.12;">
+              СПАСИБО ЗА ВНИМАНИЕ!
+            </h2>
+            <div style="width:120px;height:4px;border-radius:4px;background:var(--cyan);box-shadow:0 0 20px var(--cyan-glow);margin:32px auto 0;"></div>
+          </div>
+        </div>
+        <div class="pdf-layer"><div class="pdf-frame pdf-anim-14"></div></div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Тонкая циановая полоса прогресса автоперелистывания -->
+  <div class="autoplay-track" aria-hidden="true">
+    <div class="autoplay-bar" id="autoplayBar"></div>
+  </div>
+
+  <!-- Компактная навигация в правом нижнем углу -->
+  <nav class="deck-hud" aria-label="Управление презентацией">
+    <button type="button" class="hud-btn" id="prevBtn" title="Предыдущий слайд" aria-label="Предыдущий слайд">‹</button>
+    <span class="hud-counter" id="slideCounter">1 / 14</span>
+    <button type="button" class="hud-btn pause-btn" id="playPauseBtn" title="Пауза / Автопоказ" aria-label="Пауза или автопоказ">❚❚</button>
+    <button type="button" class="hud-btn" id="nextBtn" title="Следующий слайд" aria-label="Следующий слайд">›</button>
+  </nav>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const scaler = document.getElementById('deckScaler');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const counter = document.getElementById('slideCounter');
+      const autoplayBar = document.getElementById('autoplayBar');
+
+      const SLIDE_DURATION = 5500; // 5.5 секунд на слайд
+      let currentIdx = 0;
+      let isAutoPlaying = true;
+      let isHoverPaused = false;
+      let elapsedMs = 0;
+      let lastTick = performance.now();
+
+      /* =======================================================================
+         1. АДАПТИВНОЕ МАСШТАБИРОВАНИЕ 16:9 И НАВИГАЦИЯ ПО СЛАЙДАМ
+         ======================================================================= */
+      function fitDeckToViewport() {
+        const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+        scaler.style.transform = `scale(${scale})`;
+      }
+
+      function showSlide(index) {
+        const total = slides.length;
+        currentIdx = ((index % total) + total) % total;
+        slides.forEach((slideEl, i) => {
+          slideEl.classList.toggle('active', i === currentIdx);
+        });
+        counter.textContent = `${currentIdx + 1} / ${total}`;
+        elapsedMs = 0;
+        autoplayBar.style.width = '0%';
+      }
+
+      function updatePlayButton() {
+        playPauseBtn.textContent = isAutoPlaying ? '❚❚' : '▶';
+      }
+
+      function autoplayLoop(now) {
+        const dt = now - lastTick;
+        lastTick = now;
+
+        if (isAutoPlaying && !isHoverPaused) {
+          elapsedMs += dt;
+          const pct = Math.min(100, (elapsedMs / SLIDE_DURATION) * 100);
+          autoplayBar.style.width = `${pct}%`;
+
+          if (elapsedMs >= SLIDE_DURATION) {
+            showSlide(currentIdx + 1);
+          }
+        }
+        requestAnimationFrame(autoplayLoop);
+      }
+
+      /* =======================================================================
+         2. 3D-НАКЛОН ПРИ НАВЕДЕНИИ МЫШИ НА ОТРЕНДЕРЕННЫЙ PDF-КАДР
+         ======================================================================= */
+      function bindPdfHoverTilt(frameEl) {
+        frameEl.addEventListener('mousemove', (e) => {
+          const rect = frameEl.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width;
+          const y = (e.clientY - rect.top) / rect.height;
+          const rotateY = (x - 0.5) * 6;
+          const rotateX = (0.5 - y) * 5;
+          frameEl.style.transform = `perspective(1100px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale(1.015)`;
+        });
+
+        frameEl.addEventListener('mouseleave', () => {
+          frameEl.style.transform = '';
+        });
+      }
+
+      /* =======================================================================
+         3. ЗАГРУЗКА ОРИГИНАЛЬНОГО ./kbrsprt.pdf ЧЕРЕЗ PDF.JS (С ТАЙМАУТОМ 2.5 С)
+         ======================================================================= */
+      function loadScriptWithTimeout(url, timeoutMs) {
+        return new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          let settled = false;
+
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              script.remove();
+              reject(new Error('Script load timeout'));
+            }
+          }, timeoutMs);
+
+          script.src = url;
+          script.async = true;
+          script.onload = () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              resolve();
+            }
+          };
+          script.onerror = () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              script.remove();
+              reject(new Error('Script load error'));
+            }
+          };
+          document.head.appendChild(script);
+        });
+      }
+
+      async function loadPdfJsLibrary() {
+        const primaryLib = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+        const primaryWorker = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+        const fallbackLib = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js';
+        const fallbackWorker = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+
+        try {
+          await loadScriptWithTimeout(primaryLib, 2500);
+          if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = primaryWorker;
+            return window.pdfjsLib;
+          }
+        } catch (err) {
+          // Пробуем резервный CDN unpkg
+        }
+
+        await loadScriptWithTimeout(fallbackLib, 2500);
+        if (window.pdfjsLib) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = fallbackWorker;
+          return window.pdfjsLib;
+        }
+        throw new Error('PDF.js unavailable');
+      }
+
+      async function tryRenderOriginalPdf() {
+        const controller = new AbortController();
+        const fetchTimer = setTimeout(() => controller.abort(), 2500);
+
+        try {
+          const response = await fetch('./kbrsprt.pdf', {
+            signal: controller.signal,
+            cache: 'no-cache'
+          });
+          clearTimeout(fetchTimer);
+
+          if (!response.ok) return;
+
+          const buffer = await response.arrayBuffer();
+          const bytes = new Uint8Array(buffer);
+
+          // Проверяем магические байты "%PDF" (0x25 0x50 0x44 0x46), чтобы отсеять HTML 404
+          if (
+            bytes.length < 4 ||
+            bytes[0] !== 0x25 ||
+            bytes[1] !== 0x50 ||
+            bytes[2] !== 0x44 ||
+            bytes[3] !== 0x46
+          ) {
+            return;
+          }
+
+          const pdfjsLib = await loadPdfJsLibrary();
+          const pdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
+          const totalPages = Math.min(pdfDoc.numPages, slides.length);
+
+          // Рендерим все 14 страниц в чётком 2x-масштабе без блокировки встроенных слайдов
+          for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+            const page = await pdfDoc.getPage(pageNum);
+            const baseViewport = page.getViewport({ scale: 1 });
+            const fitScale = Math.min(1248 / baseViewport.width, 688 / baseViewport.height);
+            const renderViewport = page.getViewport({ scale: fitScale * 2 });
+
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.floor(renderViewport.width);
+            canvas.height = Math.floor(renderViewport.height);
+            const ctx = canvas.getContext('2d', { alpha: false });
+
+            await page.render({
+              canvasContext: ctx,
+              viewport: renderViewport
+            }).promise;
+
+            const slideEl = slides[pageNum - 1];
+            const frameEl = slideEl.querySelector('.pdf-frame');
+            if (frameEl) {
+              frameEl.innerHTML = '';
+              frameEl.appendChild(canvas);
+              bindPdfHoverTilt(frameEl);
+              slideEl.classList.add('pdf-ready');
+            }
+          }
+        } catch (err) {
+          clearTimeout(fetchTimer);
+          // Тихо оставляем встроенные 1-в-1 HTML-слайды
+        }
+      }
+
+      /* =======================================================================
+         4. ОБРАБОТЧИКИ СОБЫТИЙ (КНОПКИ, КЛАВИАТУРА, НАВЕДЕНИЕ, СВАЙПЫ)
+         ======================================================================= */
+      prevBtn.addEventListener('click', () => showSlide(currentIdx - 1));
+      nextBtn.addEventListener('click', () => showSlide(currentIdx + 1));
+
+      playPauseBtn.addEventListener('click', () => {
+        isAutoPlaying = !isAutoPlaying;
+        updatePlayButton();
+      });
+
+      scaler.addEventListener('mouseenter', () => { isHoverPaused = true; });
+      scaler.addEventListener('mouseleave', () => { isHoverPaused = false; });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          showSlide(currentIdx + 1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          showSlide(currentIdx - 1);
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          isAutoPlaying = !isAutoPlaying;
+          updatePlayButton();
+        }
+      });
+
+      let touchStartX = 0;
+      document.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+
+      document.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(dx) > 45) {
+          if (dx < 0) showSlide(currentIdx + 1);
+          else showSlide(currentIdx - 1);
+        }
+      }, { passive: true });
+
+      /* =======================================================================
+         5. ИНИЦИАЛИЗАЦИЯ
+         ======================================================================= */
+      window.addEventListener('resize', fitDeckToViewport);
+      window.addEventListener('DOMContentLoaded', () => {
+        fitDeckToViewport();
+        showSlide(0);
+        updatePlayButton();
+        lastTick = performance.now();
+        requestAnimationFrame(autoplayLoop);
+        tryRenderOriginalPdf();
+      });
+    })();
+  </script>
+</body>
+</html>
