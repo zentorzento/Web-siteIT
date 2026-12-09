@@ -97,7 +97,7 @@
       z-index: 2;
     }
 
-    /* Built-in 1-in-1 HTML layer (shown immediately so there is zero blank flash) */
+    /* Built-in 1-in-1 HTML layer (shown immediately for zero blank flash) */
     .html-layer {
       width: 100%;
       height: 100%;
@@ -168,7 +168,74 @@
     }
 
     /* =========================================================================
-       3. TYPOGRAPHY & SHARED COMPONENTS FOR BUILT-IN 1-IN-1 SLIDES
+       3. SLIDE 6 PERSISTENT HYPERLINK OVERLAY (VISIBLE IN BOTH HTML & PDF MODES)
+       ========================================================================= */
+    .source-link-overlay {
+      position: absolute;
+      top: 28px;
+      right: 36px;
+      z-index: 40;
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 20px;
+      border-radius: 999px;
+      background: rgba(6, 18, 28, 0.92);
+      border: 1.5px solid var(--cyan);
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      text-decoration: none;
+      backdrop-filter: blur(12px);
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.58),
+        0 0 20px rgba(0, 229, 255, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.28s ease,
+                  color 0.28s ease,
+                  box-shadow 0.28s ease;
+      animation: sourceBadgePulse 3.6s ease-in-out infinite;
+    }
+
+    .source-link-overlay svg {
+      width: 18px;
+      height: 18px;
+      color: var(--cyan);
+      flex-shrink: 0;
+      transition: color 0.25s ease, transform 0.28s ease;
+    }
+
+    .source-link-overlay:hover {
+      animation-play-state: paused;
+      background: var(--cyan);
+      color: #060b10;
+      transform: translateY(-3px) scale(1.05);
+      box-shadow:
+        0 16px 34px rgba(0, 0, 0, 0.65),
+        0 0 32px rgba(0, 229, 255, 0.72);
+    }
+
+    .source-link-overlay:hover svg {
+      color: #060b10;
+      transform: rotate(-12deg) scale(1.1);
+    }
+
+    @keyframes sourceBadgePulse {
+      0%, 100% {
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58), 0 0 16px rgba(0, 229, 255, 0.3);
+      }
+      50% {
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.62), 0 0 28px rgba(0, 229, 255, 0.58);
+      }
+    }
+
+    /* =========================================================================
+       4. TYPOGRAPHY & SHARED COMPONENTS FOR BUILT-IN 1-IN-1 SLIDES
        ========================================================================= */
     .slide-heading {
       font-family: 'Rubik', sans-serif;
@@ -201,7 +268,6 @@
       padding-left: 21px;
     }
 
-    /* Shared glass card with smooth hover expand & cyan glow */
     .cyber-card {
       background: var(--bg-card);
       border: 1px solid var(--cyan-border);
@@ -268,6 +334,23 @@
       filter: contrast(1.05) saturate(1.08);
     }
 
+    .photo-fallback-svg {
+      display: none;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(0, 229, 255, 0.18), #07111b 75%);
+    }
+
+    .photo-stage.fallback-active img {
+      display: none;
+    }
+
+    .photo-stage.fallback-active .photo-fallback-svg {
+      display: flex;
+    }
+
     /* Subtle cyber grid background for Slide 1 & Slide 14 */
     .cyber-grid-bg {
       position: absolute;
@@ -287,13 +370,11 @@
     }
 
     /* =========================================================================
-       4. 14 UNIQUE SMOOTH ANIMATIONS (FOR BOTH BUILT-IN SLIDES & PDF CANVASES)
+       5. 14 UNIQUE SMOOTH ANIMATIONS (FOR BOTH BUILT-IN SLIDES & PDF CANVASES)
        ========================================================================= */
 
-    /* Slide 1: Cyber title levitation + halo breath */
-    .anim-e1 {
-      animation: titleLevitate 6.2s ease-in-out infinite;
-    }
+    /* Slide 1: Cyber title levitation */
+    .anim-e1 { animation: titleLevitate 6.2s ease-in-out infinite; }
     @keyframes titleLevitate {
       0%, 100% { transform: translateY(0px) scale(1); }
       50%      { transform: translateY(-9px) scale(1.018); }
@@ -330,27 +411,21 @@
       0%   { left: -30%; }
       100% { left: 105%; }
     }
-    .anim-e3-dot {
-      animation: dotAura 3.4s ease-in-out infinite;
-    }
+    .anim-e3-dot { animation: dotAura 3.4s ease-in-out infinite; }
     @keyframes dotAura {
       0%, 100% { box-shadow: 0 0 12px rgba(0, 229, 255, 0.65); transform: scale(1); }
       50%      { box-shadow: 0 0 26px rgba(0, 229, 255, 1); transform: scale(1.16); }
     }
 
     /* Slide 4: 2x2 industry grid 3D sway */
-    .anim-e4 {
-      animation: sway3DSoft 6.4s ease-in-out infinite;
-    }
+    .anim-e4 { animation: sway3DSoft 6.4s ease-in-out infinite; }
     @keyframes sway3DSoft {
       0%, 100% { transform: perspective(950px) rotateY(-1.8deg) translateY(0px); }
       50%      { transform: perspective(950px) rotateY(1.8deg) translateY(-6px); }
     }
 
     /* Slide 5: Pro gaming arena photo 3D float */
-    .anim-e5 {
-      animation: arenaPhotoFloat 6s ease-in-out infinite;
-    }
+    .anim-e5 { animation: arenaPhotoFloat 6s ease-in-out infinite; }
     @keyframes arenaPhotoFloat {
       0%, 100% { transform: perspective(950px) translateY(0px) rotateY(-2.5deg) rotateX(1deg); }
       50%      { transform: perspective(950px) translateY(-9px) rotateY(2.5deg) rotateX(-1deg); }
@@ -361,9 +436,7 @@
       transform: scaleY(0);
       transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
     }
-    .slide.active .chart-bar-anim {
-      transform: scaleY(1);
-    }
+    .slide.active .chart-bar-anim { transform: scaleY(1); }
     .chart-bar-anim:hover {
       filter: brightness(1.22) drop-shadow(0 0 10px rgba(0, 234, 255, 0.75));
     }
@@ -384,12 +457,8 @@
       stroke-dashoffset: 1200;
       transition: stroke-dashoffset 1.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .slide.active .line-draw-path {
-      stroke-dashoffset: 0;
-    }
-    .line-node-dot {
-      animation: nodeGlowPulse 3.2s ease-in-out infinite;
-    }
+    .slide.active .line-draw-path { stroke-dashoffset: 0; }
+    .line-node-dot { animation: nodeGlowPulse 3.2s ease-in-out infinite; }
     @keyframes nodeGlowPulse {
       0%, 100% { filter: drop-shadow(0 0 4px rgba(0, 234, 255, 0.7)); }
       50%      { filter: drop-shadow(0 0 13px rgba(0, 234, 255, 1)); }
@@ -406,65 +475,55 @@
     }
 
     /* Slide 10: Athlete metrics heartbeat glow */
-    .anim-e10 {
-      animation: metricHeartbeat 4.2s ease-in-out infinite;
-    }
+    .anim-e10 { animation: metricHeartbeat 4.2s ease-in-out infinite; }
     @keyframes metricHeartbeat {
       0%, 100% { transform: scale(1); text-shadow: 0 0 18px rgba(0, 229, 255, 0.32); }
       50%      { transform: scale(1.045); text-shadow: 0 0 34px rgba(0, 229, 255, 0.72); }
     }
 
     /* Slide 11: VR photo isometric 3D parallax sway */
-    .anim-e11 {
-      animation: vrParallaxSway 6.6s ease-in-out infinite;
-    }
+    .anim-e11 { animation: vrParallaxSway 6.6s ease-in-out infinite; }
     @keyframes vrParallaxSway {
       0%, 100% { transform: perspective(950px) rotateX(2deg) rotateY(-3deg) translateY(0px); }
       50%      { transform: perspective(950px) rotateX(-2deg) rotateY(3deg) translateY(-8px); }
     }
 
     /* Slide 12: Market figures breathing scale */
-    .anim-e12 {
-      animation: marketBreathe 5.2s ease-in-out infinite;
-    }
+    .anim-e12 { animation: marketBreathe 5.2s ease-in-out infinite; }
     @keyframes marketBreathe {
       0%, 100% { transform: translateY(0px) scale(1); }
       50%      { transform: translateY(-6px) scale(1.025); }
     }
 
     /* Slide 13: Trend items subtle horizontal glide */
-    .anim-e13 {
-      animation: trendGlide 5.8s ease-in-out infinite;
-    }
+    .anim-e13 { animation: trendGlide 5.8s ease-in-out infinite; }
     @keyframes trendGlide {
       0%, 100% { transform: translateX(0px); }
       50%      { transform: translateX(7px); }
     }
 
     /* Slide 14: Finale glowing emblem & text float */
-    .anim-e14 {
-      animation: finaleAuraFloat 5.4s ease-in-out infinite;
-    }
+    .anim-e14 { animation: finaleAuraFloat 5.4s ease-in-out infinite; }
     @keyframes finaleAuraFloat {
       0%, 100% { transform: translateY(0px) scale(1); text-shadow: 0 0 24px rgba(0, 229, 255, 0.4); }
       50%      { transform: translateY(-10px) scale(1.03); text-shadow: 0 0 46px rgba(0, 229, 255, 0.85); }
     }
 
     /* 14 Unique Smooth Animations for Rendered PDF Slide Canvases */
-    .pdf-anim-1  { animation: pdfFloat3D     6.4s ease-in-out infinite; }
-    .pdf-anim-2  { animation: pdfBreathZoom  5.8s ease-in-out infinite; }
-    .pdf-anim-3  { animation: pdfSwayH       6.2s ease-in-out infinite; }
-    .pdf-anim-4  { animation: pdfTiltIso     6.6s ease-in-out infinite; }
-    .pdf-anim-5  { animation: pdfBorderPulse 5.2s ease-in-out infinite; }
-    .pdf-anim-6  { animation: pdfLiftSoft    5.6s ease-in-out infinite; }
-    .pdf-anim-7  { animation: pdfOrbitalRock 6.8s ease-in-out infinite; }
-    .pdf-anim-8  { animation: pdfParallaxPan 6.4s ease-in-out infinite; }
-    .pdf-anim-9  { animation: pdfWaveFloat   5.9s ease-in-out infinite; }
-    .pdf-anim-10 { animation: pdfGlowBeat    4.8s ease-in-out infinite; }
-    .pdf-anim-11 { animation: pdfTilt3DAlt   6.5s ease-in-out infinite; }
+    .pdf-anim-1  { animation: pdfFloat3D      6.4s ease-in-out infinite; }
+    .pdf-anim-2  { animation: pdfBreathZoom   5.8s ease-in-out infinite; }
+    .pdf-anim-3  { animation: pdfSwayH        6.2s ease-in-out infinite; }
+    .pdf-anim-4  { animation: pdfTiltIso      6.6s ease-in-out infinite; }
+    .pdf-anim-5  { animation: pdfBorderPulse  5.2s ease-in-out infinite; }
+    .pdf-anim-6  { animation: pdfLiftSoft     5.6s ease-in-out infinite; }
+    .pdf-anim-7  { animation: pdfOrbitalRock  6.8s ease-in-out infinite; }
+    .pdf-anim-8  { animation: pdfParallaxPan  6.4s ease-in-out infinite; }
+    .pdf-anim-9  { animation: pdfWaveFloat    5.9s ease-in-out infinite; }
+    .pdf-anim-10 { animation: pdfGlowBeat     4.8s ease-in-out infinite; }
+    .pdf-anim-11 { animation: pdfTilt3DAlt    6.5s ease-in-out infinite; }
     .pdf-anim-12 { animation: pdfScaleBreathe 5.4s ease-in-out infinite; }
-    .pdf-anim-13 { animation: pdfDriftDiag   6.2s ease-in-out infinite; }
-    .pdf-anim-14 { animation: pdfFinaleGlow  5.6s ease-in-out infinite; }
+    .pdf-anim-13 { animation: pdfDriftDiag    6.2s ease-in-out infinite; }
+    .pdf-anim-14 { animation: pdfFinaleGlow   5.6s ease-in-out infinite; }
 
     @keyframes pdfFloat3D {
       0%, 100% { transform: translateY(0px) rotateY(-1.4deg) rotateX(0.8deg); }
@@ -524,7 +583,7 @@
     }
 
     /* =========================================================================
-       5. PROGRESS BAR & COMPACT BOTTOM-RIGHT CONTROLS
+       6. PROGRESS BAR & COMPACT BOTTOM-RIGHT CONTROLS
        ========================================================================= */
     .autoplay-track {
       position: fixed;
@@ -670,7 +729,6 @@
         <div class="html-layer">
           <h2 class="slide-heading">История и эволюция</h2>
           <div style="flex:1;display:flex;flex-direction:column;justify-content:center;position:relative;">
-            <!-- Горизонтальная линия таймлайна -->
             <div class="timeline-line-glow" style="position:absolute;left:50px;right:50px;top:48%;height:4px;background:rgba(0,229,255,0.28);border-radius:4px;z-index:1;"></div>
 
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:24px;position:relative;z-index:2;">
@@ -769,11 +827,19 @@
           <div style="flex:1;display:flex;flex-direction:row;gap:44px;align-items:center;overflow:hidden;">
             <div class="photo-stage anim-e5" style="flex:0 0 54%;height:485px;">
               <img
-                src="https://blog.ggcircuit.com/wp-content/uploads/2025/12/Players-With-Two-Headsets-min.jpg"
+                src="https://as2.ftcdn.net/v2/jpg/05/03/66/35/1000_F_503663508_knKiIRLoTSlO6UWxyTQhcZxMdLTs6EVX.jpg"
                 referrerpolicy="no-referrer"
                 alt="Профессиональные киберспортсмены на арене"
-                onerror="if(!this.dataset.fb1){this.dataset.fb1='1';this.src='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSk58aF4xBnNrksO5bI5gHVqOY_3y3Q2s5QeNC1hT6RNzVrZCHFICQIxmPH&s=10';}else{this.onerror=null;this.src='https://placehold.co/640x480/0a1622/00e5ff?text=Esports+Players';}"
+                onerror="this.onerror=null;this.parentElement.classList.add('fallback-active');"
               />
+              <div class="photo-fallback-svg" aria-hidden="true">
+                <svg width="160" height="160" viewBox="0 0 120 120" fill="none">
+                  <rect x="14" y="24" width="92" height="58" rx="8" stroke="#00e5ff" stroke-width="3" fill="rgba(0,229,255,0.08)"/>
+                  <path d="M44 96h32M60 82v14" stroke="#00e5ff" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="60" cy="53" r="14" stroke="#00e5ff" stroke-width="2.5"/>
+                  <polygon points="56,47 68,53 56,59" fill="#00e5ff"/>
+                </svg>
+              </div>
             </div>
             <div style="flex:1;display:flex;flex-direction:column;gap:26px;">
               <article class="cyber-card" style="padding:28px;">
@@ -795,9 +861,25 @@
       </section>
 
       <!-- ===================================================================
-           СЛАЙД 6: ТЕСТ НА ЗНАНИЕ КИБЕРСПОРТА (SVG BAR CHART 1-В-1)
+           СЛАЙД 6: ТЕСТ НА ЗНАНИЕ КИБЕРСПОРТА + ГИПЕРССЫЛКА-ПЕРВОИСТОЧНИК
            =================================================================== -->
       <section class="slide" data-slide="6">
+        <!-- Постоянный интерактивный оверлей поверх HTML-слайда И PDF-холста -->
+        <a
+          href="https://docs.google.com/spreadsheets/d/1eCwA6S-68Fi4OzbI7mueVKtJuZvrNYnku4MZ6HYFQDc/edit?usp=drivesdk"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="source-link-overlay"
+          id="slide6SourceLink"
+          aria-label="Открыть первоисточник теста в Google Таблице"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+          <span>Первоисточник: Google Таблица ↗</span>
+        </a>
+
         <div class="html-layer">
           <h2 class="slide-heading">Тест на знание киберспорта</h2>
           <p class="slide-subtitle">Распределение баллов</p>
@@ -820,7 +902,7 @@
               <!-- Название оси Y -->
               <text x="28" y="205" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="middle" transform="rotate(-90 28 205)">Респондентов</text>
 
-              <!-- 11 столбцов (0..10), высота = value * 17px (max 20 = 340px) -->
+              <!-- 11 столбцов (0..10), значения [5, 5, 19, 10, 9, 4, 5, 5, 16, 14, 12], высота = value * 17px -->
               <g transform="translate(110, 375)"><rect class="chart-bar-anim" x="0" y="-85"  width="68" height="85"  rx="3" fill="#00eaff" style="transition-delay:0.04s;" /></g>
               <g transform="translate(198, 375)"><rect class="chart-bar-anim" x="0" y="-85"  width="68" height="85"  rx="3" fill="#00eaff" style="transition-delay:0.08s;" /></g>
               <g transform="translate(286, 375)"><rect class="chart-bar-anim" x="0" y="-323" width="68" height="323" rx="3" fill="#00eaff" style="transition-delay:0.12s;" /></g>
@@ -855,7 +937,7 @@
       </section>
 
       <!-- ===================================================================
-           СЛАЙД 7: ЭКОНОМИКА ИНДУСТРИИ (SVG DONUT CHART 1-В-1)
+           СЛАЙД 7: ЭКОНОМИКА ИНДУСТРИИ (SVG DONUT CHART)
            =================================================================== -->
       <section class="slide" data-slide="7">
         <div class="html-layer">
@@ -863,31 +945,26 @@
           <div style="flex:1;display:flex;align-items:center;justify-content:center;">
             <svg viewBox="0 0 1120 480" style="width:100%;height:100%;max-height:480px;overflow:visible;" role="img" aria-label="Структура доходов киберспортивной индустрии">
               <!-- Выносные линии и подписи -->
-              <!-- Левая верхняя: Медиаправа (~18%) -->
               <line x1="422" y1="145" x2="265" y2="112" stroke="#d9fbff" stroke-width="3" />
               <circle cx="265" cy="112" r="8" fill="#d9fbff" />
               <text x="242" y="108" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="end">Медиаправа</text>
               <text x="242" y="138" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="end">(~18%)</text>
 
-              <!-- Левая нижняя: Спонсорство и реклама (~52%) -->
               <line x1="395" y1="274" x2="265" y2="294" stroke="#00eaff" stroke-width="3.5" />
               <circle cx="265" cy="294" r="8.5" fill="#00eaff" />
               <text x="242" y="290" fill="#dbe8f0" font-size="22" font-weight="600" text-anchor="end">Спонсорство и</text>
               <text x="242" y="320" fill="#dbe8f0" font-size="22" font-weight="600" text-anchor="end">реклама (~52%)</text>
 
-              <!-- Правая верхняя: Издательские взносы (~12%) -->
               <line x1="654" y1="108" x2="846" y2="62" stroke="#1b2e3c" stroke-width="3" />
               <circle cx="846" cy="62" r="8" fill="#1b2e3c" />
               <text x="868" y="58" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="start">Издательские</text>
               <text x="868" y="88" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="start">взносы (~12%)</text>
 
-              <!-- Правая средняя: Мерч и билеты (~10%) -->
               <line x1="712" y1="184" x2="886" y2="178" stroke="#243d4e" stroke-width="3" />
               <circle cx="886" cy="178" r="8" fill="#243d4e" />
               <text x="908" y="174" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="start">Мерч и</text>
               <text x="908" y="204" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="start">билеты (~10%)</text>
 
-              <!-- Правая нижняя: Цифровой контент (~8%) -->
               <line x1="716" y1="268" x2="846" y2="292" stroke="#0a8ea0" stroke-width="3" />
               <circle cx="846" cy="292" r="8" fill="#0a8ea0" />
               <text x="868" y="288" fill="#9eb3c2" font-size="22" font-weight="500" text-anchor="start">Цифровой</text>
@@ -895,23 +972,18 @@
 
               <!-- Пончиковая диаграмма: центр (560, 240), r=140, C=879.65 -->
               <g class="anim-e7" style="transform-origin:560px 240px;">
-                <!-- 12% Издательские взносы: 105.56 -->
                 <circle cx="560" cy="240" r="140" fill="none" stroke="#1b2e3c" stroke-width="64"
                         stroke-dasharray="105.56 879.65" stroke-dashoffset="0"
                         transform="rotate(-90 560 240)" />
-                <!-- 10% Мерч и билеты: 87.96 -->
                 <circle cx="560" cy="240" r="140" fill="none" stroke="#243d4e" stroke-width="64"
                         stroke-dasharray="87.96 879.65" stroke-dashoffset="-105.56"
                         transform="rotate(-90 560 240)" />
-                <!-- 8% Цифровой контент: 70.37 -->
                 <circle cx="560" cy="240" r="140" fill="none" stroke="#0a8ea0" stroke-width="64"
                         stroke-dasharray="70.37 879.65" stroke-dashoffset="-193.52"
                         transform="rotate(-90 560 240)" />
-                <!-- 52% Спонсорство и реклама: 457.42 -->
                 <circle cx="560" cy="240" r="140" fill="none" stroke="#00eaff" stroke-width="64"
                         stroke-dasharray="457.42 879.65" stroke-dashoffset="-263.89"
                         transform="rotate(-90 560 240)" />
-                <!-- 18% Медиаправа: 158.34 -->
                 <circle cx="560" cy="240" r="140" fill="none" stroke="#d9fbff" stroke-width="64"
                         stroke-dasharray="158.34 879.65" stroke-dashoffset="-721.31"
                         transform="rotate(-90 560 240)" />
@@ -923,18 +995,16 @@
       </section>
 
       <!-- ===================================================================
-           СЛАЙД 8: МЕДИА И АУДИТОРИЯ (SVG LINE CHART 1-В-1)
+           СЛАЙД 8: МЕДИА И АУДИТОРИЯ (SVG LINE CHART)
            =================================================================== -->
       <section class="slide" data-slide="8">
         <div class="html-layer">
           <h2 class="slide-heading">Медиа и аудитория</h2>
           <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">
             <svg viewBox="0 0 1120 420" style="width:100%;height:420px;overflow:visible;" role="img" aria-label="Рост мировой аудитории киберспорта с 2020 по 2026 год">
-              <!-- Оси -->
               <line x1="95" y1="45"  x2="95"   y2="355" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
               <line x1="95" y1="355" x2="1055" y2="355" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
 
-              <!-- Деления оси Y (400..700) -->
               <text x="80" y="51"  fill="#9eb3c2" font-size="17" text-anchor="end">700</text>
               <text x="80" y="102" fill="#9eb3c2" font-size="17" text-anchor="end">650</text>
               <text x="80" y="154" fill="#9eb3c2" font-size="17" text-anchor="end">600</text>
@@ -943,7 +1013,6 @@
               <text x="80" y="309" fill="#9eb3c2" font-size="17" text-anchor="end">450</text>
               <text x="80" y="361" fill="#9eb3c2" font-size="17" text-anchor="end">400</text>
 
-              <!-- Градиентная подсветка под графиком -->
               <defs>
                 <linearGradient id="audAreaGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stop-color="#00eaff" stop-opacity="0.22" />
@@ -952,7 +1021,6 @@
               </defs>
               <path d="M 125 317.8 L 275 262.0 L 425 218.6 L 575 175.2 L 725 137.0 L 875 106.0 L 1025 45.0 L 1025 355 L 125 355 Z" fill="url(#audAreaGrad)" />
 
-              <!-- Ломаная линия роста -->
               <path
                 class="line-draw-path"
                 d="M 125 317.8 L 275 262.0 L 425 218.6 L 575 175.2 L 725 137.0 L 875 106.0 L 1025 45.0"
@@ -963,7 +1031,6 @@
                 stroke-linejoin="round"
               />
 
-              <!-- Точки и значения -->
               <g class="line-node-dot">
                 <circle cx="125"  cy="317.8" r="6.5" fill="#00eaff" />
                 <text x="125"  y="299" fill="#dbe8f0" font-size="17" font-weight="700" text-anchor="middle">436</text>
@@ -987,7 +1054,6 @@
                 <text x="1025" y="26"  fill="#00eaff" font-size="19" font-weight="800" text-anchor="middle">700</text>
               </g>
 
-              <!-- Годы (ось X) -->
               <text x="125"  y="390" fill="#9eb3c2" font-size="18" text-anchor="middle">2020</text>
               <text x="275"  y="390" fill="#9eb3c2" font-size="18" text-anchor="middle">2021</text>
               <text x="425"  y="390" fill="#9eb3c2" font-size="18" text-anchor="middle">2022</text>
@@ -1085,8 +1151,16 @@
                 src="https://img.magnific.com/free-photo/high-tech-futuristic-gaming-virtual-reality-headset_23-2151133173.jpg?semt=ais_hybrid&w=740&q=80"
                 referrerpolicy="no-referrer"
                 alt="Атлет в VR-шлеме — технологии будущего киберспорта"
-                onerror="if(!this.dataset.fb1){this.dataset.fb1='1';this.src='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQsAxq3Rru6uJjBcXmYIngy2nNpIzsRo7zmSDjQnm8Zof6a6WFyG4JABEo&s=10';}else{this.onerror=null;this.src='https://placehold.co/540x600/0a1622/00e5ff?text=VR+%26+AI+Esports';}"
+                onerror="this.onerror=null;this.parentElement.classList.add('fallback-active');"
               />
+              <div class="photo-fallback-svg" aria-hidden="true">
+                <svg width="160" height="160" viewBox="0 0 120 120" fill="none">
+                  <rect x="18" y="38" width="84" height="44" rx="14" stroke="#00e5ff" stroke-width="3" fill="rgba(0,229,255,0.08)"/>
+                  <circle cx="44" cy="60" r="10" stroke="#00e5ff" stroke-width="2.5"/>
+                  <circle cx="76" cy="60" r="10" stroke="#00e5ff" stroke-width="2.5"/>
+                  <path d="M54 60h12" stroke="#00e5ff" stroke-width="2.5"/>
+                </svg>
+              </div>
             </div>
             <div style="flex:1;display:flex;flex-direction:column;gap:24px;">
               <h3 style="font-family:'Rubik',sans-serif;font-size:36px;font-weight:800;color:var(--cyan);margin-bottom:4px;">
@@ -1207,6 +1281,8 @@
 
   <script>
     (function () {
+      'use strict';
+
       const slides = Array.from(document.querySelectorAll('.slide'));
       const scaler = document.getElementById('deckScaler');
       const prevBtn = document.getElementById('prevBtn');
@@ -1214,6 +1290,7 @@
       const playPauseBtn = document.getElementById('playPauseBtn');
       const counter = document.getElementById('slideCounter');
       const autoplayBar = document.getElementById('autoplayBar');
+      const slide6SourceLink = document.getElementById('slide6SourceLink');
 
       const SLIDE_DURATION = 5500; // 5.5 секунд на слайд
       let currentIdx = 0;
@@ -1404,7 +1481,25 @@
       }
 
       /* =======================================================================
-         4. ОБРАБОТЧИКИ СОБЫТИЙ (КНОПКИ, КЛАВИАТУРА, НАВЕДЕНИЕ, СВАЙПЫ)
+         4. ИЗОЛЯЦИЯ СОБЫТИЙ ДЛЯ ГИПЕРССЫЛКИ НА 6-М СЛАЙДЕ
+         ======================================================================= */
+      if (slide6SourceLink) {
+        ['click', 'pointerdown', 'touchstart', 'touchend'].forEach((evtName) => {
+          slide6SourceLink.addEventListener(evtName, (e) => {
+            e.stopPropagation();
+          }, { passive: evtName.startsWith('touch') });
+        });
+
+        slide6SourceLink.addEventListener('mouseenter', () => {
+          isHoverPaused = true;
+        });
+        slide6SourceLink.addEventListener('mouseleave', () => {
+          isHoverPaused = false;
+        });
+      }
+
+      /* =======================================================================
+         5. ОБРАБОТЧИКИ СОБЫТИЙ (КНОПКИ, КЛАВИАТУРА, НАВЕДЕНИЕ, СВАЙПЫ)
          ======================================================================= */
       prevBtn.addEventListener('click', () => showSlide(currentIdx - 1));
       nextBtn.addEventListener('click', () => showSlide(currentIdx + 1));
@@ -1433,10 +1528,12 @@
 
       let touchStartX = 0;
       document.addEventListener('touchstart', (e) => {
+        if (e.target && e.target.closest && e.target.closest('.source-link-overlay')) return;
         touchStartX = e.changedTouches[0].screenX;
       }, { passive: true });
 
       document.addEventListener('touchend', (e) => {
+        if (e.target && e.target.closest && e.target.closest('.source-link-overlay')) return;
         const dx = e.changedTouches[0].screenX - touchStartX;
         if (Math.abs(dx) > 45) {
           if (dx < 0) showSlide(currentIdx + 1);
@@ -1445,7 +1542,7 @@
       }, { passive: true });
 
       /* =======================================================================
-         5. ИНИЦИАЛИЗАЦИЯ
+         6. ИНИЦИАЛИЗАЦИЯ
          ======================================================================= */
       window.addEventListener('resize', fitDeckToViewport);
       window.addEventListener('DOMContentLoaded', () => {
